@@ -451,7 +451,7 @@
         });
         
         updateInterface(); 
-        initSync();
+        initSync(); startAutoSync();
         window.addEventListener('resize', () => { updateInterface(); }); 
     };
 
@@ -759,11 +759,77 @@
     function setSbStatus(msg){ const el=document.getElementById('sb-status'); if(el) el.innerText=msg; }
     function updateSyncUI(){ const c=sbConfig(), code=syncCode(); const u=document.getElementById('sb-url'), k=document.getElementById('sb-key'), cd=document.getElementById('sync-code'); if(u && !u.value) u.value=c.url; if(k && !k.value) k.value=c.key; if(cd && !cd.value) cd.value=code; setSbStatus((c.url&&c.key&&code) ? '동기화 준비됨' : 'URL/Key/코드 필요'); }
     function saveSbConfig(){ const url=document.getElementById('sb-url').value.trim(), key=document.getElementById('sb-key').value.trim(); if(!url || !key){ alert('Supabase URL과 Anon Key를 입력하세요.'); return; } localStorage.setItem(SB_URL_KEY,url); localStorage.setItem(SB_KEY_KEY,key); sbClient=null; setSbStatus('연결 정보 저장됨.'); }
-    function saveSyncCode(){ const code=document.getElementById('sync-code').value.trim(); if(!code){ alert('동기화 코드를 입력하세요.'); return; } localStorage.setItem(SB_CODE_KEY,code); setSbStatus('동기화 코드 저장됨. 지금 동기화를 눌러주세요.'); initSync(); }
-    function scheduleRemoteSave(){ if(sbSyncing) return; clearTimeout(sbUploadTimer); sbUploadTimer=setTimeout(uploadRemote, 1200); }
-    async function uploadRemote(){ const sb=getSb(), code=syncCode(); if(!sb || !code) return; if(sbSyncing) return; sbSyncing=true; try{ const now=new Date().toISOString(); appData.settings.lastSync=now; const {error}=await sb.rpc('snote_put',{p_code:code,p_data:appData}); setSbStatus(error ? ('업로드 오류: '+error.message) : ('동기화 완료 '+new Date().toLocaleTimeString())); }catch(e){ setSbStatus('업로드 오류'); } finally{ sbSyncing=false; } }
-    async function initSync(){ const sb=getSb(), code=syncCode(); if(!sb){ setSbStatus('Supabase 미설정'); return; } if(!code){ setSbStatus('동기화 코드 필요'); return; } const {data,error}=await sb.rpc('snote_get',{p_code:code}); if(error){ setSbStatus('조회 오류: '+error.message); return; } const remote=data && data.data; const remoteAt=data && data.updated_at; const localSync=appData.settings.lastSync||''; if(remote && remoteAt && (!localSync || new Date(remoteAt)>new Date(localSync))){ if(confirm('서버에 더 새로운 데이터가 있습니다. 서버 데이터로 덮어쓸까요?')){ appData={...appData,...remote, settings:{...appData.settings,...(remote.settings||{}), lastSync:remoteAt}}; currentDate=appData.settings.lastDate||getToday(); currentSlot=appData.settings.lastSlot||1; saveData(); applySettings(); renderComboSlots(); updateUI(); setSbStatus('서버 데이터로 동기화됨'); } else { uploadRemote(); } } else { uploadRemote(); } }
-    function syncNow(){ initSync(); }
+    function saveSyncCode(){ const code=document.getElementById('sync-code').value.trim(); if(!code){ alert('동기화 코드를 입력하세요.'); return; } localStorage.setItem(SB_CODE_KEY,code); setSbStatus('동기화 코드 저장됨. 자동 동기화를 시작합니다.'); initSync(); }
+    const SB_STAMP_KEY = 'SNOTE_SYNC_STAMP', SB_DIRTY_KEY = 'SNOTE_SYNC_DIRTY', SB_POLL_MS = 7000;
+    let sbPulling = false, sbApplying = false, sbPending = false, sbPollTimer = null, sbAskedStamp = null;
+    function lsGet(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } }
+    function lsSet(k,v){ try{ localStorage.setItem(k,v); }catch(e){} }
+    function lsDel(k){ try{ localStorage.removeItem(k); }catch(e){} }
+    function scheduleRemoteSave(){ if(sbApplying) return; sbPending=true; lsSet(SB_DIRTY_KEY,'1'); clearTimeout(sbUploadTimer); sbUploadTimer=setTimeout(uploadRemote, 1200); }
+    async function uploadRemote(){
+        const sb=getSb(), code=syncCode(); if(!sb || !code){ sbPending=false; return; }
+        if(sbSyncing || sbPulling){ clearTimeout(sbUploadTimer); sbUploadTimer=setTimeout(uploadRemote, 1000); return; }
+        sbSyncing=true; sbPending=false;
+        try{
+            const now=new Date().toISOString(); appData.settings.lastSync=now;
+            const {error}=await sb.rpc('snote_put',{p_code:code,p_data:appData});
+            if(error){ sbPending=true; setSbStatus('업로드 오류: '+error.message); }
+            else { lsSet(SB_STAMP_KEY, now); lsSet(DB_KEY, JSON.stringify(appData)); if(!sbPending) lsDel(SB_DIRTY_KEY); setSbStatus('동기화 완료 '+new Date().toLocaleTimeString()); }
+        }catch(e){ sbPending=true; setSbStatus('업로드 오류(오프라인?)'); }
+        finally{ sbSyncing=false; }
+    }
+    function applyRemote(remote, stamp){
+        sbApplying=true;
+        const ae=document.activeElement, aeId=ae && ae.id, selS=ae && ae.selectionStart, selE=ae && ae.selectionEnd;
+        try{
+            const keep={ lastDate:appData.settings.lastDate, lastSlot:appData.settings.lastSlot };
+            appData={...appData,...remote, settings:{...appData.settings,...(remote.settings||{}),...keep, lastSync:stamp}};
+            lsSet(DB_KEY, JSON.stringify(appData)); lsSet(SB_STAMP_KEY, stamp); lsDel(SB_DIRTY_KEY);
+            applySettings(); renderComboSlots(); updateUI();
+            if(aeId){ const el=document.getElementById(aeId); if(el && el!==document.activeElement && el.focus){ try{ el.focus(); if(selS!=null && el.setSelectionRange) el.setSelectionRange(selS,selE); }catch(e){} } }
+        } finally { sbApplying=false; }
+    }
+    async function pullRemote(manual){
+        const sb=getSb(), code=syncCode();
+        if(!sb){ if(manual) setSbStatus('Supabase 미설정'); return; }
+        if(!code){ if(manual) setSbStatus('동기화 코드 필요'); return; }
+        if(sbPulling || sbSyncing) return;
+        if(sbPending && !manual) return; // 방금 입력한 내용이 업로드 대기 중이면 덮어쓰지 않음
+        sbPulling=true;
+        try{
+            const {data,error}=await sb.rpc('snote_get',{p_code:code});
+            if(error){ setSbStatus('조회 오류: '+error.message); return; }
+            const remote=data && data.data;
+            if(!remote){ sbPulling=false; await uploadRemote(); return; }
+            const rStamp=(remote.settings && remote.settings.lastSync) || (data && data.updated_at) || '';
+            const known=lsGet(SB_STAMP_KEY) || '';
+            const dirty=lsGet(SB_DIRTY_KEY)==='1' || sbPending;
+            if(rStamp===known){
+                setSbStatus('자동 동기화 중 · 확인 '+new Date().toLocaleTimeString());
+                if(manual && dirty){ sbPulling=false; await uploadRemote(); }
+                return;
+            }
+            const hasLocal=Object.keys((appData&&appData.notes)||{}).length>0;
+            if(dirty || (!known && hasLocal)){
+                if(sbAskedStamp!==rStamp){
+                    sbAskedStamp=rStamp;
+                    if(!confirm('다른 기기에서 변경된 데이터가 있습니다.\n서버 데이터로 덮어쓸까요?\n(취소하면 이 기기 데이터로 서버를 덮어씁니다)')){ sbPulling=false; await uploadRemote(); return; }
+                } else { return; }
+            }
+            applyRemote(remote, rStamp);
+            setSbStatus('다른 기기 변경사항 반영됨 '+new Date().toLocaleTimeString());
+        }catch(e){ setSbStatus('동기화 오류(오프라인?)'); }
+        finally{ sbPulling=false; }
+    }
+    function initSync(){ return pullRemote(true); }
+    function syncNow(){ return pullRemote(true); }
+    function startAutoSync(){
+        if(sbPollTimer) return;
+        sbPollTimer=setInterval(()=>{ if(!document.hidden) pullRemote(false); }, SB_POLL_MS);
+        document.addEventListener('visibilitychange', ()=>{ if(!document.hidden) pullRemote(false); });
+        window.addEventListener('focus', ()=>pullRemote(false));
+        window.addEventListener('online', ()=>{ pullRemote(false); });
+    }
 
     function exportText(){ const list = getFilterNotes(); let txt = list.map(n => `[${n.d}] ${n.title}\n${n.content}`).join('\n\n---\n\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'})); a.download='Note.txt'; a.click(); }
     function exportDoc(){ const list = getFilterNotes(); let html = `<html><body>`; list.forEach(n => html += `<h2>[${n.d}] ${n.title}</h2><p style="color:blue;font-weight:bold;">${n.title}</p><p>${n.content.replace(/\n/g,'<br>')}</p><hr>`); html += `</body></html>`; const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'application/msword'})); a.download='Note.doc'; a.click(); }
