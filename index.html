@@ -778,6 +778,41 @@
         }catch(e){ sbPending=true; setSbStatus('업로드 오류(오프라인?)'); }
         finally{ sbSyncing=false; }
     }
+    /* ===== 원격 반영 전용: 커서/스크롤 위치를 유지하며 화면 갱신 ===== */
+    let sbComposing = false, sbLastInputAt = 0;
+    document.addEventListener('compositionstart', ()=>{ sbComposing = true; }, true);
+    document.addEventListener('compositionend', ()=>{ sbComposing = false; sbLastInputAt = Date.now(); }, true);
+    document.addEventListener('input', ()=>{ sbLastInputAt = Date.now(); }, true);
+    function mapCursor(oldT, newT, pos){
+        if(pos == null) return null;
+        if(pos >= oldT.length) return newT.length;              // 맨 끝에 있었다면 계속 맨 끝
+        const minLen = Math.min(oldT.length, newT.length);
+        let p = 0; while(p < minLen && oldT[p] === newT[p]) p++;
+        if(pos <= p) return pos;                                 // 변경 지점 앞이면 그대로
+        let sfx = 0; while(sfx < minLen - p && oldT[oldT.length-1-sfx] === newT[newT.length-1-sfx]) sfx++;
+        if(pos >= oldT.length - sfx) return newT.length - (oldT.length - pos); // 변경 지점 뒤면 길이 변화만큼 이동
+        return Math.min(p, newT.length);
+    }
+    function softSetValue(el, text){
+        if(!el) return;
+        const oldT = el.value;
+        if(oldT === text) return;                                // 같으면 건드리지 않음 (커서 그대로)
+        const focused = (document.activeElement === el);
+        const s0 = el.selectionStart, e0 = el.selectionEnd;
+        el.value = text;
+        if(focused && el.setSelectionRange){ try{ el.setSelectionRange(mapCursor(oldT,text,s0), mapCursor(oldT,text,e0)); }catch(e){} }
+    }
+    function softRefreshUI(){
+        const main = document.getElementById('main-content'), sc = main ? main.scrollTop : 0;
+        const key = `${currentDate}_${currentSlot}`;
+        const note = appData.notes[key] || {title:'', content:'', tags:[]};
+        softSetValue(document.getElementById('note-title'), note.title||'');
+        const cb = document.getElementById('note-content');
+        softSetValue(cb, note.content||'');
+        try{ smartResize(cb); }catch(e){}
+        try{ renderTags(); renderLedger(); }catch(e){}
+        if(main) main.scrollTop = sc;                            // 스크롤 위치 유지 (맨 위로 안 올라감)
+    }
     function applyRemote(remote, stamp){
         sbApplying=true;
         const ae=document.activeElement, aeId=ae && ae.id, selS=ae && ae.selectionStart, selE=ae && ae.selectionEnd;
@@ -785,7 +820,7 @@
             const keep={ lastDate:appData.settings.lastDate, lastSlot:appData.settings.lastSlot };
             appData={...appData,...remote, settings:{...appData.settings,...(remote.settings||{}),...keep, lastSync:stamp}};
             lsSet(DB_KEY, JSON.stringify(appData)); lsSet(SB_STAMP_KEY, stamp); lsDel(SB_DIRTY_KEY);
-            applySettings(); renderComboSlots(); updateUI();
+            applySettings(); renderComboSlots(); softRefreshUI();
             if(aeId){ const el=document.getElementById(aeId); if(el && el!==document.activeElement && el.focus){ try{ el.focus(); if(selS!=null && el.setSelectionRange) el.setSelectionRange(selS,selE); }catch(e){} } }
         } finally { sbApplying=false; }
     }
@@ -794,6 +829,7 @@
         if(!sb){ if(manual) setSbStatus('Supabase 미설정'); return; }
         if(!code){ if(manual) setSbStatus('동기화 코드 필요'); return; }
         if(sbPulling || sbSyncing) return;
+        if(!manual && (sbComposing || Date.now()-sbLastInputAt < 2500)) return; // 타이핑·한글 조합 중에는 반영 보류
         if(sbPending && !manual) return; // 방금 입력한 내용이 업로드 대기 중이면 덮어쓰지 않음
         sbPulling=true;
         try{
