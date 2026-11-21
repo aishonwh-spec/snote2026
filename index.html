@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>S-Note v11.20 (PC App Mode)</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&family=Roboto:wght@400;700&family=Noto+Sans+Khmer:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+<style>
+    :root {
+        --bg-color: #f0f2f5; /* PC 배경색 (약간 회색) */
+        --card-bg: #ffffff; --primary: #2979ff;
+        --text-main: #333333; --text-sub: #666; --border: #e0e0e0;
+        --dock-bg: rgba(255, 255, 255, 0.98);
+        --tag-blue: #e3f2fd; --tag-text: #1565c0;
+        --search-orange: #fff3e0; --search-text: #ef6c00;
+        --safe-bottom: env(safe-area-inset-bottom, 0px);
+        --sysbar-bg: rgba(235, 237, 240, 0.78); /* 라이트: 연한 회색 반투명 */
+        --ledger-exp: #d32f2f; --ledger-inc: #388e3c;
+    }
+    html.dark-mode, body.dark-mode {
+        --bg-color: #000000; /* PC 다크모드 배경 */
+        --card-bg: #1e1e1e; --primary: #90caf9;
+        --text-main: #e0e0e0; --border: #333333; --dock-bg: rgba(30, 30, 30, 0.98);
+        --sysbar-bg: rgba(18, 18, 18, 0.80); /* 다크: 짙은 검정 반투명 */
+        --tag-blue: #1e3a8a; --tag-text: #93c5fd; --search-orange: #431407; --search-text: #fdba74;
+    }
+    * { box-sizing: border-box; outline: none; -webkit-tap-highlight-color: transparent; }
+    input, textarea { touch-action: manipulation; }
+    
+    /* [PC 최적화] 화면 중앙 정렬 및 그림자 효과 */
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; font-family: 'Roboto', 'Noto Sans KR', 'Noto Sans Khmer', sans-serif; background: var(--bg-color); color: var(--text-main); }
+    
+    #app-container { 
+        display: flex; flex-direction: column; height: 100%; 
+        max-width: 800px; /* PC에서 너무 넓지 않게 조절 (원하면 1200px로 변경) */
+        margin: 0 auto; 
+        background: var(--card-bg); 
+        position: relative; 
+        box-shadow: 0 0 20px rgba(0,0,0,0.1); /* 앱 같은 그림자 효과 */
+    }
+    /* 모바일에서는 꽉 차게 */
+    @media (max-width: 800px) {
+        #app-container { max-width: 100%; box-shadow: none; }
+    }
+
+    /* 헤더 */
+    header { border-bottom: 1px solid var(--border); background: var(--card-bg); z-index: 100; flex-shrink: 0; transition: all 0.3s ease; }
+    .top-bar-row { display: flex; align-items: center; padding: 5px 10px; height: 45px; background: var(--card-bg); justify-content: space-between; position: relative; }
+    .app-title { font-weight: 900; font-size: 16px; color: var(--primary); margin-right: 5px; white-space: nowrap; }
+
+    /* 콤보박스 */
+    #combo-btn { padding: 6px 12px; border: 1px solid var(--border); border-radius: 8px; font-weight: bold; background: var(--bg-color); color: var(--text-main); font-size: 13px; white-space: nowrap; cursor: pointer; text-align: left; min-width: 90px; display: flex; justify-content: space-between; align-items: center; }
+    #combo-list { display: none; position: absolute; left: 10px; width: 200px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; box-shadow: 0 5px 15px rgba(0,0,0,0.2); z-index: 200; flex-direction: column; max-height: 300px; overflow-y: auto; }
+    #combo-list.down { top: 45px; bottom: auto; }
+    #combo-list.up { bottom: 45px; top: auto; }
+    #combo-list.open { display: flex; }
+    
+    .combo-item { padding: 10px 12px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 14px; color: var(--text-main); display: flex; justify-content: space-between; align-items: center; }
+    .combo-item.active { background: rgba(41, 121, 255, 0.1); color: var(--primary); font-weight: bold; }
+    .combo-item.highlight { background: var(--tag-blue); } 
+    .slot-del-btn { color: #aaa; font-weight: bold; padding: 2px 8px; font-size: 12px; border-radius: 4px; }
+    .slot-del-btn:hover { color: red; background: rgba(255,0,0,0.1); }
+
+    /* 아이콘 그룹 */
+    .func-group { display: flex; gap: 5px; margin-left: auto; flex-shrink: 0; }
+    .icon-btn { background: none; border: none; font-size: 20px; cursor: pointer; padding: 5px; border-radius: 50%; color: var(--text-main); white-space: nowrap; flex-shrink: 0;}
+
+    /* 날짜바 */
+    .date-bar-row { 
+        display: flex; align-items: center; padding: 0 5px; 
+        background: var(--bg-color); border-bottom: 1px solid var(--border); height: 45px; 
+        position: relative; 
+    }
+    .date-center-group {
+        display: flex; align-items: center; gap: 4px;
+        position: absolute; left: 50%; transform: translateX(-50%); 
+        justify-content: center; width: 100%;
+    }
+    
+    .nav-btn { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--border); background: var(--card-bg); display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 14px; flex-shrink: 0; color: var(--text-main); padding: 0; margin: 0; }
+    .date-display { font-weight: bold; font-size: 15px; cursor: pointer; padding: 5px 8px; border-radius: 8px; text-align: center; white-space: nowrap; }
+    .date-full { display: inline; } .date-short { display: none; }
+    .today-btn { padding: 0 10px; height: 30px; border-radius: 15px; background: rgba(41, 121, 255, 0.1); color: var(--primary); font-weight: bold; font-size: 12px; border: 1px solid var(--primary); cursor: pointer; flex-shrink: 0; display: flex; align-items: center; justify-content: center; margin-left: 2px;}
+
+    /* 메인 에디터 */
+    main { flex: 1; display: flex; flex-direction: column; padding: 15px; overflow-y: auto; overflow-x: hidden; position: relative; scroll-behavior: auto; }
+    .title-row { display: flex; align-items: center; gap: 5px; border-bottom: 1px solid var(--border); padding-bottom: 5px; margin-bottom: 10px; flex-shrink: 0; }
+    
+    /* 제목 파란색 */
+    #note-title { flex: 1; padding: 5px; font-size: 16px; font-weight: bold; border: none; background: transparent; color: var(--primary); }
+    #note-title::placeholder { color: #ccc; }
+    
+    #note-content { min-height: 300px; width: 100%; padding: 5px; border: none; resize: none; font-size: 16px; line-height: 1.6; background: transparent; color: var(--text-main); flex-shrink: 0; overflow: hidden; }
+
+    /* 태그 & 기록 */
+    #tag-section { display: none; flex-wrap: wrap; gap: 5px; padding: 10px 0; margin-top: 10px; border-top: 1px dashed var(--border); align-items: center; flex-shrink: 0; background: var(--bg-color); }
+    .tag-chip { background: var(--tag-blue); color: var(--tag-text); padding: 4px 10px; border-radius: 15px; font-size: 12px; font-weight: bold; display: inline-flex; align-items: center; gap: 5px; cursor: pointer; border: 1px solid var(--primary); }
+    #tag-input { border: none; background: transparent; font-size: 12px; min-width: 80px; color: var(--text-main); flex: 1; padding: 5px; }
+
+    #history-panel { display: none; flex-direction: column; border-top: 2px solid var(--primary); background: var(--bg-color); padding: 10px; margin-top: 15px; flex-shrink: 0; max-height: 50vh; border-radius: 8px; }
+    .search-row-container { display: flex; align-items: center; gap: 5px; background: var(--card-bg); border: 1px solid var(--border); border-radius: 8px; padding: 5px; margin-bottom: 5px; }
+    #search-chips-area { display: flex; gap: 5px; overflow-x: auto; scrollbar-width: none; max-width: 40%; flex-shrink: 0; align-items: center; }
+    .search-chip { background: var(--search-orange); color: var(--search-text); padding: 2px 8px; border-radius: 12px; font-size: 11px; font-weight: bold; display: inline-flex; gap: 5px; border: 1px solid orange; cursor: pointer; white-space: nowrap; }
+    #search-input { flex: 1; padding: 5px; border: none; background: transparent; color: var(--text-main); min-width: 60px; font-size: 13px; }
+    .search-mode-btn { padding: 4px 8px; font-size: 10px; border: 1px solid var(--primary); background: transparent; color: var(--primary); border-radius: 4px; cursor: pointer; white-space: nowrap; }
+    .search-mode-btn.active { background: var(--primary); color: white; }
+    #search-results { max-height: 300px; overflow-y: auto; background: var(--card-bg); border-radius: 8px; border: 1px solid var(--border); }
+    .result-item { padding: 10px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 13px; }
+
+    /* 하단 & 독 */
+    /* 안드로이드 시스템 내비게이션 키 영역: 흰색 대신 반투명 (키가 보이도록) */
+    #system-bar-scrim { position: fixed; left: 0; right: 0; bottom: 0; height: var(--safe-bottom); background: var(--sysbar-bg); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); pointer-events: none; z-index: 99999; }
+    .bottom-container { position: relative; z-index: 200; background: var(--card-bg); display: flex; flex-direction: column; box-shadow: 0 -2px 10px rgba(0,0,0,0.05); flex-shrink: 0; padding-bottom: var(--safe-bottom); }
+    #gravity-container { display: none; flex-direction: column; background: var(--bg-color); border-bottom: 1px solid var(--border); }
+    #gravity-container.active { display: flex; }
+    
+    #ledger-panel { background: var(--card-bg); border-top: 1px solid var(--border); padding: 5px 10px; padding-bottom: 5px; }
+    .ledger-header { display: flex; align-items: center; justify-content: space-between; font-weight: bold; font-size: 13px; margin-bottom: 5px; height: 30px; cursor: pointer; }
+    .ledger-body { display: none; max-height: 150px; overflow-y: auto; }
+    #ledger-panel.expanded .ledger-body { display: block; margin-top: 5px; }
+    
+    .ledger-inputs { display: flex; align-items: center; gap: 5px; margin-top: 5px; width: 100%; }
+    
+    .toggle-type-btn { 
+        width: auto !important; min-width: 50px; height: 34px !important; 
+        border-radius: 12px; border: 1px solid var(--border); 
+        font-weight: bold; font-size: 12px; padding: 0 10px;
+        display: flex; align-items: center; justify-content: center; 
+        cursor: pointer; flex-shrink: 0; background: var(--card-bg); 
+        box-sizing: border-box; margin:0; 
+        transition: all 0.2s;
+    }
+    .type-exp { color: var(--ledger-exp); border-color: var(--ledger-exp); background: rgba(211, 47, 47, 0.05); }
+    .type-inc { color: var(--ledger-inc); border-color: var(--ledger-inc); background: rgba(56, 142, 60, 0.05); }
+    
+    .money-input { padding: 8px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-color); color: var(--text-main); font-size: 13px; height: 34px; }
+    #money-desc { flex: 2; min-width: 0; } 
+    #money-val { flex: 1; min-width: 60px; }
+    
+    .ledger-row { display: flex; justify-content: space-between; font-size: 12px; padding: 4px 0; border-bottom: 1px solid var(--border); }
+    .ledger-hidden { display: none !important; }
+    
+    /* 독 기본 */
+    .transformer-dock { position: absolute; bottom: 60px; right: 15px; display: flex; flex-direction: column; gap: 8px; align-items: center; z-index: 300; cursor: default; transition: width 0.3s; }
+    .transformer-dock.fixed-bar { position: relative; bottom: auto !important; right: auto !important; top: auto !important; width: 100%; flex-direction: row; justify-content: center; gap: 20px; background: var(--dock-bg); border-top: 1px solid var(--border); padding: 8px 0; cursor: default; }
+    
+    .float-btn { width: 40px; height: 40px; border-radius: 50%; background: var(--dock-bg); border: 1px solid var(--border); color: var(--text-main); font-size: 18px; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 5px rgba(0,0,0,0.15); cursor: pointer; user-select: none; }
+    .transformer-dock.fixed-bar .float-btn { box-shadow: none; border-color: transparent; background: transparent; font-size: 20px; width: 45px; height: 45px; }
+    .float-btn.move-btn { background: #333; color: white; font-size: 14px; cursor: grab; }
+    .float-btn.move-btn:active { cursor: grabbing; }
+    .transformer-dock.fixed-bar .move-btn { background-color: #455a64; color: white; border-radius: 12px; box-shadow: 0 2px 5px rgba(0,0,0,0.2); cursor: pointer; }
+
+    @media (max-width: 480px) {
+        .app-title { display: none; }
+        .date-full { display: none; } .date-short { display: inline; }
+        
+        .nav-btn { width: 30px; height: 30px; font-size: 12px; }
+        .today-btn { width: 30px; height: 30px; padding: 0; border-radius: 50%; font-size: 12px; }
+        .today-text { display: none; } .today-icon { display: inline; }
+        .date-display { min-width: auto; font-size: 14px; padding: 0 5px; }
+        #note-title { font-size: 13px !important; }
+        
+        .float-btn { width: 32px; height: 32px; font-size: 14px; }
+        .transformer-dock { gap: 6px; } 
+        .transformer-dock.fixed-bar { gap: 4px; justify-content: space-evenly; }
+        .transformer-dock.fixed-bar .float-btn { width: 36px; height: 36px; font-size: 16px; }
+        
+        .func-group { 
+            overflow-x: auto; 
+            max-width: 170px; 
+            scrollbar-width: none; 
+            white-space: nowrap;
+        }
+        .func-group::-webkit-scrollbar { display: none; }
+    }
+    .today-text { display: inline; } .today-icon { display: none; }
+
+    .popup-overlay { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); z-index: 9999; justify-content: center; align-items: center; }
+    .popup-box { width: 85%; max-width: 350px; background: var(--card-bg); border-radius: 15px; padding: 20px; text-align: left; box-shadow: 0 10px 30px rgba(0,0,0,0.4); color: var(--text-main); max-height: 80vh; overflow-y: auto; }
+    .menu-btn { width: 100%; padding: 12px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-color); text-align: left; font-size: 14px; cursor: pointer; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
+    .menu-btn:focus { border-color: var(--primary); background: var(--tag-blue); }
+    #hidden-date-picker, #import-file { display: none; }
+</style>
+</head>
+<body>
+<div id="system-bar-scrim"></div>
+<div id="app-container">
+    <header id="main-header">
+        <div id="row-top" class="top-bar-row">
+            <div class="app-title">S-Note v11.20</div>
+            <div style="position:relative;">
+                <button id="combo-btn" onclick="toggleCombo()">노트 ▼</button>
+                <div id="combo-list" class="down"></div>
+            </div>
+            <div class="func-group">
+                <button class="icon-btn" onclick="toggleFullScreen()">⛶</button>
+                <button class="icon-btn" onclick="toggleTheme()">🌙</button>
+                <button class="icon-btn" onclick="openPopup('trans-popup')" style="font-weight:bold; font-size:16px;">🔤</button>
+                <button class="icon-btn" onclick="openPopup('lang-popup')">🌐</button>
+                <button class="icon-btn" onclick="openPopup('sync-popup')" style="font-weight:bold;">🔄</button>
+                <button class="icon-btn" onclick="openExportPopup()">📤</button>
+            </div>
+        </div>
+        
+        <div id="row-date" class="date-bar-row">
+            <div class="date-center-group">
+                <button class="nav-btn" onclick="navAction('first')">⏮</button>
+                <button class="nav-btn" onclick="navAction('prev')">◀</button>
+                <div class="date-display" onclick="openDatePicker()">
+                    <span class="date-full" id="date-text-full">...</span>
+                    <span class="date-short" id="date-text-short">...</span>
+                </div>
+                <input type="date" id="hidden-date-picker" onchange="pickDate(this.value)">
+                <button class="nav-btn" onclick="navAction('next')">▶</button>
+                <button class="nav-btn" onclick="navAction('last')">⏭</button>
+                
+                <button class="today-btn" onclick="navAction('today')">
+                    <span class="today-text">Today</span>
+                    <span class="today-icon">T</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <main id="main-content">
+        <div class="title-row">
+            <span class="thumb-nav" onclick="navAction('prev')">&lt;</span>
+            <input type="text" id="note-title" placeholder="Title" oninput="autoSave()">
+            <span class="thumb-nav" onclick="navAction('next')">&gt;</span>
+        </div>
+        
+        <textarea id="note-content" placeholder="Content... (Pinch to zoom)" oninput="smartResize(this); autoSave()" onkeydown="handleContentKey(event)"></textarea>
+        
+        <div id="tag-section">
+            <div id="tag-chips-container" style="display:flex; flex-wrap:wrap; gap:5px;"></div>
+            <input type="text" id="tag-input" placeholder="#Tag (Enter)" onkeydown="handleTagInput(event)">
+        </div>
+
+        <div id="history-panel">
+            <div class="search-row-container">
+                <button onclick="toggleHistory()" style="border:none;background:none;font-weight:bold;color:red;flex-shrink:0;">✕</button>
+                <div id="search-chips-area"></div>
+                <input type="text" id="search-input" placeholder="Search..." onkeydown="handleSearchInput(event)">
+                <button class="search-mode-btn active" id="btn-or" onclick="setSearchMode('OR')">OR</button>
+                <button class="search-mode-btn" id="btn-and" onclick="setSearchMode('AND')">AND</button>
+            </div>
+            <div id="search-results"></div>
+        </div>
+    </main>
+
+    <div class="bottom-container">
+        <div id="gravity-container"></div>
+
+        <div id="ledger-panel" class="ledger-hidden">
+            <div class="ledger-header" onclick="toggleLedgerExpand()">
+                <div class="ledger-controls">
+                    <button style="border:none;background:none;" onclick="event.stopPropagation();toggleLedgerExpand()" id="btn-ledger-arrow">▼</button>
+                    <button style="border:none;background:none;" onclick="event.stopPropagation();toggleLedgerVisibility()">👁️</button>
+                    <span id="ledger-title">💰 Cash Flow</span>
+                </div>
+                <span id="ledger-balance">Bal: $0</span>
+            </div>
+            <div class="ledger-body" id="ledger-list-container"></div>
+            
+            <div class="ledger-body" style="border:none; padding-top:0;">
+                <div class="ledger-inputs">
+                    <input type="text" id="money-desc" class="money-input" placeholder="내역" onfocus="ensureVisible(this)">
+                    <input type="number" id="money-val" class="money-input" placeholder="금액" onfocus="ensureVisible(this)" onkeydown="if(event.key==='Enter')addMoney()">
+                    <button id="ledger-toggle-btn" class="toggle-type-btn type-exp" onclick="event.preventDefault(); toggleLedgerType()">지출</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="transformer-dock" id="transformer-dock">
+            <button class="float-btn move-btn" title="Drag/Fix">✥</button>
+            <button class="float-btn" onclick="scrollToTop()">▲</button>
+            <button class="float-btn" onclick="toggleTagSection()">🏷️</button>
+            <button class="float-btn" onclick="toggleHistory()">📜</button> 
+            <button class="float-btn" onclick="toggleGravity()" style="color:var(--primary);border-color:var(--primary);">🧲</button>
+            <button class="float-btn" id="btn-restore-ledger" onclick="toggleLedgerVisibility()">💰</button>
+            <button class="float-btn" onclick="scrollToBottom()">▼</button>
+        </div>
+    </div>
+</div>
+
+<div id="export-popup" class="popup-overlay" onclick="if(event.target==this)closePopup('export-popup')">
+    <div class="popup-box">
+        <div style="font-weight:bold; margin-bottom:10px; border-bottom:1px solid #ddd; padding-bottom:5px;">Export & Import</div>
+        <button class="menu-btn" onclick="backupData()" id="btn-backup">💾 저장하기 (Backup)</button>
+        <button class="menu-btn" onclick="document.getElementById('import-file').click()" id="btn-restore">📂 불러오기 (Restore)</button>
+        <input type="file" id="import-file" accept=".json" onchange="importData(this)">
+        <button class="menu-btn" onclick="setPassword()" id="btn-pass">🔒 비밀번호 설정</button>
+        <hr style="margin:10px 0;">
+        <div class="radio-group" style="margin-bottom:10px;">
+            <label><input type="radio" name="ex-range" value="today" checked> <span id="lbl-today">오늘</span></label>
+            <label><input type="radio" name="ex-range" value="all"> <span id="lbl-all">전체</span></label>
+            <label><input type="radio" name="ex-range" value="period"> <span id="lbl-period">기간</span></label>
+        </div>
+        <div id="ex-period-box" style="display:none; margin-bottom:10px;">
+            <input type="date" id="ex-start"> ~ <input type="date" id="ex-end">
+        </div>
+        <button class="menu-btn" onclick="shareNative()" id="btn-share">📱 앱으로 공유</button>
+        <button class="menu-btn" onclick="exportText()" id="btn-txt">📄 텍스트 (.txt)</button>
+        <button class="menu-btn" onclick="exportDoc()" id="btn-doc">📝 워드 (.doc)</button>
+        <button class="menu-btn" onclick="window.print()" id="btn-print">𖨆 프린트</button>
+        <hr style="margin:10px 0;">
+        <button class="menu-btn" onclick="cleanGhostData()" style="color:var(--primary); border-color:var(--primary); font-weight:bold;">🧹 빈 노트 정리 (Clean Empty)</button>
+        <button class="menu-btn" onclick="resetAllData()" style="color:red; border-color:red; font-weight:bold;">💣 데이터 전체 초기화 (Reset)</button>
+        <button onclick="closePopup('export-popup')" style="margin-top:10px; width:100%; padding:10px;" id="btn-close-ex">닫기</button>
+    </div>
+</div>
+
+<div id="trans-popup" class="popup-overlay" onclick="if(event.target==this)closePopup('trans-popup')">
+    <div class="popup-box">
+        <h3>Translate Content</h3>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <button onclick="goTrans('en')" class="menu-btn">🇺🇸 Eng</button>
+            <button onclick="goTrans('ko')" class="menu-btn">🇰🇷 Kor</button>
+            <button onclick="goTrans('km')" class="menu-btn">🇰🇭 Khmer</button>
+            <button onclick="goTrans('zh-CN')" class="menu-btn">🇨🇳 Chi</button>
+        </div>
+        <button onclick="closePopup('trans-popup')" style="margin-top:10px; width:100%; padding:10px;" id="btn-close-tr">닫기</button>
+    </div>
+</div>
+
+<div id="lang-popup" class="popup-overlay" onclick="if(event.target==this)closePopup('lang-popup')">
+    <div class="popup-box">
+        <h3>UI Language</h3>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+            <button onclick="setUILang('ko')" class="menu-btn">🇰🇷 한국어</button>
+            <button onclick="setUILang('en')" class="menu-btn">🇺🇸 English</button>
+            <button onclick="setUILang('km')" class="menu-btn">🇰🇭 ខ្មែរ</button>
+            <button onclick="setUILang('zh')" class="menu-btn">🇨🇳 中文</button>
+        </div>
+        <button onclick="closePopup('lang-popup')" style="margin-top:10px; width:100%; padding:10px;" id="btn-close-lang">닫기</button>
+    </div>
+</div>
+
+<div id="sync-popup" class="popup-overlay" onclick="if(event.target==this)closePopup('sync-popup')">
+    <div class="popup-box">
+        <h3>동기화 (Supabase)</h3>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+            <input id="sb-url" type="text" placeholder="Supabase URL (https://xxxx.supabase.co)" style="padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--bg-color); color:var(--text-main);">
+            <input id="sb-key" type="password" placeholder="Anon Key" style="padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--bg-color); color:var(--text-main);">
+            <button class="menu-btn" onclick="saveSbConfig()">연결 정보 저장</button>
+            <hr style="margin:6px 0; border:none; border-top:1px solid var(--border);">
+            <input id="sync-code" type="text" placeholder="동기화 코드 (비밀번호처럼 긴 문자열)" style="padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--bg-color); color:var(--text-main);">
+            <button class="menu-btn" onclick="saveSyncCode()">동기화 코드 저장</button>
+            <button class="menu-btn" onclick="syncNow()" style="border-color:var(--primary); color:var(--primary); font-weight:bold;">지금 동기화</button>
+            <div id="sb-status" style="font-size:12px; color:var(--text-sub); margin-top:4px;"></div>
+            <div style="font-size:11px; color:var(--text-sub);">URL/Key/동기화 코드는 이 기기에만 저장됩니다. 모든 기기에서 같은 코드를 입력하세요.</div>
+        </div>
+        <button onclick="closePopup('sync-popup')" style="margin-top:10px; width:100%; padding:10px;" id="btn-close-sb">닫기</button>
+    </div>
+</div>
+
+<script>
+    // ==========================================
+    // S-Note v11.20 (App Mode + Cleaners)
+    // ==========================================
+    const DB_KEY = 'S_NOTE_MASTER_DB'; 
+    let appData = { settings: {theme:'light', fontSize:16, lastDate:getToday(), lastSlot:1, dockMode:'float', dockPos:{x:0,y:0}, password:'', uiLang:'ko'}, slots:[{id:1,name:'일상일기'},{id:2,name:'업무일기'},{id:3,name:'업무노트'},{id:4,name:'개발노트'},{id:5,name:'사건사고'}], notes:{}, ledger:{}, tags:{} };
+    let currentDate = appData.settings.lastDate;
+    let currentSlot = appData.settings.lastSlot;
+    let saveTimer;
+    let searchMode='OR';
+    let searchKeywords=[];
+    let lastContentLength = 0;
+    let ledgerIsExpense = true; 
+    let btnPressTimer;
+    let comboNavIndex = -1;
+    let sbClient = null, sbUploadTimer = null, sbSyncing = false;
+    const SB_URL_KEY = 'SNOTE_SB_URL', SB_KEY_KEY = 'SNOTE_SB_KEY', SB_CODE_KEY = 'SNOTE_SYNC_CODE';
+
+    const UI_TEXT = {
+        ko: { 
+            note:'노트', new:'+ 새 노트', rename:'이름 변경', new_name:'새 슬롯 이름', 
+            ledger:'💰 가계부', balance:'잔액', desc:'내역', amt:'금액',
+            backup:'💾 저장하기 (Backup)', restore:'📂 불러오기 (Restore)', pass:'🔒 비밀번호 설정',
+            share:'📱 앱으로 공유', txt:'📄 텍스트 (.txt)', doc:'📝 워드 (.doc)', print:'𖨆 프린트',
+            close:'닫기', today:'오늘', all:'전체', period:'기간',
+            alert_del:'삭제하시겠습니까?', alert_err:'파일 오류',
+            slot_1:'일상일기', slot_2:'업무일기', slot_3:'업무노트', slot_4:'개발노트', slot_5:'사건사고',
+            inc:'수입', exp:'지출'
+        },
+        en: { 
+            note:'Note', new:'+ New Note', rename:'Rename', new_name:'New Slot Name', 
+            ledger:'💰 Cash Flow', balance:'Bal', desc:'Desc', amt:'Amount',
+            backup:'💾 Backup', restore:'📂 Restore', pass:'🔒 Set Password',
+            share:'📱 Share App', txt:'📄 Text (.txt)', doc:'📝 Word (.doc)', print:'𖨆 Print',
+            close:'Close', today:'Today', all:'All', period:'Period',
+            alert_del:'Delete?', alert_err:'File Error',
+            slot_1:'Daily Journal', slot_2:'Work Journal', slot_3:'Work Note', slot_4:'Dev Note', slot_5:'Incidents',
+            inc:'Income', exp:'Expense'
+        },
+        km: { 
+            note:'កំណត់ហេតុ', new:'+ បន្ថែមថ្មី', rename:'ប្តូរឈ្មោះ', new_name:'ឈ្មោះថ្មី', 
+            ledger:'💰 ហិរញ្ញវត្ថុ', balance:'សរុប', desc:'បរិយាយ', amt:'ចំនួន',
+            backup:'💾 រក្សាទុក (Backup)', restore:'📂 ស្តារ (Restore)', pass:'🔒 ពាក្យសម្ងាត់',
+            share:'📱 ចែករំលែក', txt:'📄 អត្ថបទ (.txt)', doc:'📝 Word (.doc)', print:'𖨆 បោះពុម្ព',
+            close:'បិទ', today:'ថ្ងៃនេះ', all:'ទាំងអស់', period:'កាលបរិច្ឆេទ',
+            alert_del:'លុប?', alert_err:'កំហុសឯកសារ',
+            slot_1:'កំណត់ហេតុប្រចាំថ្ងៃ', slot_2:'កំណត់ហេតុការងារ', slot_3:'ចំណាំការងារ', slot_4:'ចំណាំអភិវឌ្ឍន៍', slot_5:'ហេតុការណ៍',
+            inc:'ចំណូល', exp:'ចំណាយ'
+        },
+        zh: { 
+            note:'笔记', new:'+ 新建笔记', rename:'重命名', new_name:'新名称', 
+            ledger:'💰 现金流', balance:'余额', desc:'描述', amt:'金额',
+            backup:'💾 备份 (Backup)', restore:'📂 恢复 (Restore)', pass:'🔒 设置密码',
+            share:'📱 分享', txt:'📄 文本 (.txt)', doc:'📝 Word (.doc)', print:'𖨆 打印',
+            close:'关闭', today:'今天', all:'全部', period:'期间',
+            alert_del:'删除?', alert_err:'文件错误',
+            slot_1:'日常日记', slot_2:'工作日记', slot_3:'工作笔记', slot_4:'开发笔记', slot_5:'事件事故',
+            inc:'收入', exp:'支出'
+        }
+    };
+    function t(key){ return UI_TEXT[appData.settings.uiLang||'ko'][key] || key; }
+
+    function getToday(){ return new Date().toISOString().split('T')[0]; }
+
+    window.onload = function() {
+        loadData(); 
+        if(appData.settings.password) { /* 생략 */ }
+        applySettings(); renderComboSlots(); updateUI();
+        initGestures(); initKeyboard();
+        
+        document.querySelectorAll('input[name="ex-range"]').forEach(r => {
+            r.addEventListener('change', (e) => { document.getElementById('ex-period-box').style.display = (e.target.value === 'period') ? 'block' : 'none'; });
+        });
+        
+        document.addEventListener('click', function(e) {
+            const list = document.getElementById('combo-list');
+            const btn = document.getElementById('combo-btn');
+            if(list && !btn.contains(e.target) && !list.contains(e.target)) {
+                list.classList.remove('open');
+            }
+        });
+        
+        const moveBtn = document.querySelector('.move-btn');
+        if(moveBtn) { moveBtn.addEventListener('click', () => { toggleDockMode(); }); }
+        
+        const ledBtn = document.getElementById('ledger-toggle-btn');
+        ledBtn.addEventListener('mousedown', () => { btnPressTimer = setTimeout(addMoney, 800); });
+        ledBtn.addEventListener('mouseup', () => clearTimeout(btnPressTimer));
+        ledBtn.addEventListener('touchstart', (e) => { e.preventDefault(); btnPressTimer = setTimeout(addMoney, 800); });
+        ledBtn.addEventListener('touchend', (e) => { 
+            e.preventDefault(); clearTimeout(btnPressTimer); 
+            if(e.timeStamp - (e.target.lastTouch || 0) > 200) toggleLedgerType(); 
+        });
+        
+        updateInterface(); 
+        initSync();
+        window.addEventListener('resize', () => { updateInterface(); }); 
+    };
+
+    function setUILang(lang) {
+        appData.settings.uiLang = lang;
+        saveData();
+        updateInterface();
+        renderComboSlots(); 
+        renderLedger(); 
+        closePopup('lang-popup');
+    }
+
+    function updateInterface() {
+        document.getElementById('ledger-title').innerText = t('ledger');
+        document.getElementById('money-desc').placeholder = t('desc');
+        document.getElementById('money-val').placeholder = t('amt');
+        
+        document.getElementById('btn-backup').innerText = t('backup');
+        document.getElementById('btn-restore').innerText = t('restore');
+        document.getElementById('btn-pass').innerText = t('pass');
+        document.getElementById('btn-share').innerText = t('share');
+        document.getElementById('btn-txt').innerText = t('txt');
+        document.getElementById('btn-doc').innerText = t('doc');
+        document.getElementById('btn-print').innerText = t('print');
+        document.getElementById('btn-close-ex').innerText = t('close');
+        document.getElementById('btn-close-tr').innerText = t('close');
+        document.getElementById('btn-close-lang').innerText = t('close');
+        
+        document.getElementById('lbl-today').innerText = t('today');
+        document.getElementById('lbl-all').innerText = t('all');
+        document.getElementById('lbl-period').innerText = t('period');
+        
+        const btnLed = document.getElementById('ledger-toggle-btn');
+        btnLed.innerText = ledgerIsExpense ? t('exp') : t('inc');
+        
+        const btn = document.getElementById('combo-btn');
+        let curName = appData.slots.find(s=>s.id==currentSlot)?.name || t('note');
+        if(currentSlot <= 5) curName = t('slot_'+currentSlot);
+        
+        const isMobile = window.innerWidth <= 480;
+        const limit = isMobile ? 4 : 20; 
+        const suffix = (curName.length > limit) ? ".." : "";
+        if(btn) btn.innerText = curName.substring(0, limit) + suffix + " ▼";
+    }
+
+    function loadData() {
+        const s = localStorage.getItem(DB_KEY);
+        if(s) { const p = JSON.parse(s); appData = {...appData, ...p, settings:{...appData.settings, ...p.settings}}; }
+        if(!appData.settings.uiLang) appData.settings.uiLang = 'ko'; 
+        currentDate = appData.settings.lastDate || getToday();
+        currentSlot = appData.settings.lastSlot || 1;
+    }
+    function saveData() {
+        appData.settings.lastDate = currentDate; appData.settings.lastSlot = currentSlot;
+        localStorage.setItem(DB_KEY, JSON.stringify(appData));
+        scheduleRemoteSave();
+    }
+    
+    function smartResize(el) {
+        const main = document.getElementById('main-content');
+        const currentScroll = main.scrollTop; 
+        el.style.height = 'auto'; 
+        const newHeight = el.scrollHeight;
+        el.style.height = newHeight + 'px'; 
+        main.scrollTop = currentScroll; 
+    }
+    
+    function handleContentKey(e) { }
+    
+    function initResize(el) {
+        el.style.height = 'auto';
+        el.style.height = el.scrollHeight + 'px';
+    }
+
+    function autoSave() {
+        const key = `${currentDate}_${currentSlot}`;
+        const title = document.getElementById('note-title').value.trim();
+        const content = document.getElementById('note-content').value.trim();
+        
+        if (title === '' && content === '') {
+            if (appData.notes[key] && (!appData.notes[key].tags || appData.notes[key].tags.length === 0)) {
+                delete appData.notes[key];
+                saveData();
+            }
+            return;
+        }
+
+        if(!appData.notes[key]) appData.notes[key] = {tags:[]};
+        appData.notes[key].title = document.getElementById('note-title').value;
+        appData.notes[key].content = document.getElementById('note-content').value;
+        clearTimeout(saveTimer); saveTimer = setTimeout(()=>saveData(), 500);
+    }
+
+    function renderComboSlots() {
+        const list = document.getElementById('combo-list'); if(!list) return; list.innerHTML='';
+        const btn = document.getElementById('combo-btn');
+        
+        let curName = appData.slots.find(s=>s.id==currentSlot)?.name || t('note');
+        if(currentSlot <= 5) curName = t('slot_'+currentSlot);
+        
+        const isMobile = window.innerWidth <= 480;
+        const limit = isMobile ? 4 : 20;
+        const suffix = (curName.length > limit) ? ".." : "";
+        if(btn) btn.innerText = curName.substring(0, limit) + suffix + " ▼";
+
+        appData.slots.forEach((s, idx) => {
+            const item = document.createElement('div');
+            item.className = `combo-item ${s.id==currentSlot?'active':''}`;
+            item.id = `slot-item-${idx}`; 
+            
+            let displayName = (s.id <= 5) ? t('slot_'+s.id) : s.name;
+            item.innerHTML = `<span>${displayName}</span>`;
+            
+            const delBtn = document.createElement('span');
+            delBtn.innerText = '✕';
+            delBtn.className = 'slot-del-btn';
+            delBtn.onclick = (e) => { e.stopPropagation(); deleteSlot(s.id); };
+            
+            if(appData.slots.length > 1) item.appendChild(delBtn);
+
+            item.onclick = () => { changeSlot(s.id); toggleCombo(); };
+            
+            if(s.id > 5) {
+                let pt;
+                const startHandler = (e) => { e.stopPropagation(); pt = setTimeout(() => renameSlot(s.id), 800); };
+                const endHandler = () => clearTimeout(pt);
+                item.addEventListener('touchstart', startHandler);
+                item.addEventListener('touchend', endHandler);
+                item.addEventListener('mousedown', startHandler);
+                item.addEventListener('mouseup', endHandler);
+            }
+            
+            list.appendChild(item);
+        });
+        const addDiv = document.createElement('div');
+        addDiv.className = 'combo-item'; addDiv.style.color = 'blue'; addDiv.innerText = t('new');
+        addDiv.id = `slot-item-${appData.slots.length}`; 
+        addDiv.onclick = () => { addNewSlot(); toggleCombo(); };
+        list.appendChild(addDiv);
+    }
+    
+    function deleteSlot(id) {
+        if(appData.slots.length <= 1) return;
+        if(!confirm(t('alert_del'))) return;
+        appData.slots = appData.slots.filter(s => s.id !== id);
+        if(currentSlot === id) { currentSlot = appData.slots[0].id; updateUI(); }
+        saveData(); renderComboSlots();
+    }
+
+    function toggleCombo() { 
+        const list = document.getElementById('combo-list');
+        list.classList.toggle('open'); 
+        comboNavIndex = -1; 
+    }
+    
+    function changeSlot(id) { currentSlot = id; renderComboSlots(); updateUI(); }
+    function addNewSlot(){ const n=prompt(t('new_name')); if(n){ appData.slots.push({id:Date.now(), name:n}); saveData(); renderComboSlots(); } }
+    function renameSlot(id){ const s=appData.slots.find(x=>x.id==id); const n=prompt(t('rename'),s.name); if(n){s.name=n;saveData();renderComboSlots();} }
+
+    function updateUI() {
+        const d = new Date(currentDate);
+        const days = ['일','월','화','수','목','금','토'];
+        document.getElementById('date-text-full').innerText = `${currentDate} (${days[d.getDay()]})`;
+        document.getElementById('date-text-short').innerText = currentDate.substring(2);
+        
+        const key = `${currentDate}_${currentSlot}`;
+        const note = appData.notes[key] || {title:'', content:'', tags:[]};
+        document.getElementById('note-title').value = note.title||'';
+        const cb = document.getElementById('note-content');
+        cb.value = note.content||'';
+        initResize(cb);
+        
+        renderTags(); renderLedger();
+        
+        if(document.getElementById('history-panel').style.display==='flex') setTimeout(() => scrollToBottom(), 50);
+        else scrollToTop();
+        updateInterface();
+    }
+
+    function navAction(action) {
+        const d = new Date(currentDate);
+        if(action === 'prev') d.setDate(d.getDate()-1);
+        else if(action === 'next') d.setDate(d.getDate()+1);
+        else if(action === 'today') { currentDate=getToday(); updateUI(); saveData(); return; }
+        else if(action === 'first') { moveToExtreme('first'); return; }
+        else if(action === 'last') { moveToExtreme('last'); return; }
+        currentDate = d.toISOString().split('T')[0]; updateUI(); saveData();
+    }
+
+    function moveToExtreme(dir) {
+        const targetSlot = String(currentSlot);
+        const keys = Object.keys(appData.notes).filter(k => {
+            const parts = k.split('_'); 
+            return parts.length === 2 && parts[1] === targetSlot;
+        });
+
+        if (keys.length === 0) {
+            alert("현재 노트에는 저장된 기록이 없습니다.");
+            return;
+        }
+
+        keys.sort();
+        const targetKey = (dir === 'first') ? keys[0] : keys[keys.length - 1];
+        const targetDate = targetKey.split('_')[0];
+
+        if (currentDate !== targetDate) {
+            currentDate = targetDate;
+            updateUI();
+            saveData();
+        }
+    }
+
+    function cleanGhostData() {
+        if(!confirm("⚠️ 내용이 없는 빈 노트들을 정리하시겠습니까?")) return;
+        
+        let count = 0;
+        Object.keys(appData.notes).forEach(key => {
+            const n = appData.notes[key];
+            const isTitleEmpty = !n.title || n.title.trim() === '';
+            const isContentEmpty = !n.content || n.content.trim() === '';
+            const isTagsEmpty = !n.tags || n.tags.length === 0;
+
+            if (isTitleEmpty && isContentEmpty && isTagsEmpty) {
+                delete appData.notes[key];
+                count++;
+            }
+        });
+        
+        saveData();
+        alert(`${count}개의 유령 데이터를 삭제했습니다.`);
+        location.reload();
+    }
+
+    function resetAllData() {
+        if (!confirm("⚠️ 경고: 모든 노트, 가계부, 설정이 영구적으로 삭제됩니다.\n정말로 초기화 하시겠습니까?")) return;
+        if (!confirm("❗ 정말입니까? 삭제된 데이터는 절대 복구할 수 없습니다.\n(먼저 '저장하기'로 백업하는 것을 권장합니다.)")) return;
+        if (appData.settings.password) {
+            const inputPass = prompt("비밀번호를 입력하면 삭제됩니다.");
+            if (inputPass !== appData.settings.password) {
+                alert("비밀번호가 틀렸습니다. 취소합니다.");
+                return;
+            }
+        }
+        localStorage.removeItem(DB_KEY);
+        alert("모든 데이터가 삭제되었습니다. 앱을 재시작합니다.");
+        location.reload(); 
+    }
+
+    function pickDate(v) { if(v){ currentDate=v; updateUI(); saveData(); } }
+    function openDatePicker() { try{document.getElementById('hidden-date-picker').showPicker()}catch(e){document.getElementById('hidden-date-picker').click()} }
+
+    function importData(input) {
+        const f = input.files[0]; if(!f) return;
+        const r = new FileReader();
+        r.onload = (e) => {
+            try {
+                const d = JSON.parse(e.target.result);
+                if(d.journals) {
+                    if(confirm("구형 데이터입니다. 변환하시겠습니까?")) {
+                        d.journals.forEach(j => {
+                            const k = `${j.date}_${j.slot||1}`;
+                            if(!appData.notes[k]) appData.notes[k] = {title:j.title, content:j.content, tags:[]};
+                        });
+                        saveData(); location.reload();
+                    }
+                } else { appData = d; saveData(); location.reload(); }
+            } catch(err) { alert(t('alert_err')+": " + err); }
+            input.value = ''; 
+        };
+        r.readAsText(f);
+    }
+
+    function toggleGravity() {
+        const g=document.getElementById('gravity-container'); const h=document.getElementById('main-header'); 
+        const list = document.getElementById('combo-list'); 
+        if(g.classList.contains('active')){
+            h.append(document.getElementById('row-top'),document.getElementById('row-date')); 
+            h.classList.remove('empty'); g.classList.remove('active');
+            if(list) { list.classList.remove('up'); list.classList.add('down'); }
+        } else{
+            g.append(document.getElementById('row-top'),document.getElementById('row-date')); 
+            h.classList.add('empty'); g.classList.add('active');
+            if(list) { list.classList.remove('down'); list.classList.add('up'); }
+        }
+    }
+
+    function toggleTagSection() { const s = document.getElementById('tag-section'); s.style.display = (s.style.display === 'flex') ? 'none' : 'flex'; if(s.style.display==='flex') setTimeout(() => scrollToBottom(), 100); }
+    function handleTagInput(e) { if(e.key === 'Enter') { e.preventDefault(); const val = e.target.value.trim(); if(!val) return; const key = `${currentDate}_${currentSlot}`; if(!appData.notes[key]) appData.notes[key] = {tags:[]}; if(!appData.notes[key].tags) appData.notes[key].tags = []; if(!appData.notes[key].tags.includes(val)) { appData.notes[key].tags.push(val); saveData(); renderTags(); } e.target.value = ''; } }
+    function renderTags() { const c = document.getElementById('tag-chips-container'); c.innerHTML = ''; const key = `${currentDate}_${currentSlot}`; const tags = appData.notes[key]?.tags || []; tags.forEach((tag, idx) => { const chip = document.createElement('span'); chip.className = 'tag-chip'; chip.innerHTML = `${tag} <span onclick="removeTag(${idx})">✕</span>`; c.appendChild(chip); }); }
+    function removeTag(idx) { const key = `${currentDate}_${currentSlot}`; if(appData.notes[key]?.tags) { appData.notes[key].tags.splice(idx, 1); saveData(); renderTags(); } }
+    function toggleHistory() { const p = document.getElementById('history-panel'); if(p.style.display==='flex') { p.style.display='none'; } else { p.style.display='flex'; setTimeout(() => scrollToBottom(), 100); } }
+    function handleSearchInput(e) { if(e.key === 'Enter') { e.preventDefault(); const val = e.target.value.trim(); if(val && !searchKeywords.includes(val)) { searchKeywords.push(val); renderSearchChips(); runSearch(); } e.target.value = ''; } }
+    function renderSearchChips() { const a = document.getElementById('search-chips-area'); a.innerHTML = ''; searchKeywords.forEach((k, idx) => { const chip = document.createElement('span'); chip.className = 'search-chip'; chip.innerHTML = `${k} <span onclick="removeSearchChip(${idx})">✕</span>`; a.appendChild(chip); }); }
+    function removeSearchChip(idx) { searchKeywords.splice(idx, 1); renderSearchChips(); runSearch(); }
+    function setSearchMode(m) { searchMode=m; document.getElementById('btn-or').className=`search-mode-btn ${m=='OR'?'active':''}`; document.getElementById('btn-and').className=`search-mode-btn ${m=='AND'?'active':''}`; runSearch(); }
+    function runSearch() { const box = document.getElementById('search-results'); box.innerHTML=''; if(searchKeywords.length === 0) return; const res = []; Object.keys(appData.notes).forEach(k => { const n = appData.notes[k]; const text = (n.title + " " + n.content + " " + (n.tags||[]).join(" ")).toLowerCase(); let match = (searchMode === 'OR') ? searchKeywords.some(kw => text.includes(kw.toLowerCase())) : searchKeywords.every(kw => text.includes(kw.toLowerCase())); if(match) { const [d, sId] = k.split('_'); const sName = appData.slots.find(s=>s.id==sId)?.name||''; res.push({d, sId, sName, t:n.title, c:n.content}); } }); res.sort((a,b)=>b.d.localeCompare(a.d)).forEach(r => { const d = document.createElement('div'); d.className='result-item'; d.innerHTML = `<b>[${r.d}] ${r.sName}</b> ${r.t} <br><small>${r.c.substring(0,40)}...</small>`; d.onclick = () => { currentDate=r.d; currentSlot=parseInt(r.sId); updateUI(); toggleHistory(); }; box.appendChild(d); }); }
+    
+    function shareNative() { const k = `${currentDate}_${currentSlot}`; const n = appData.notes[k]||{}; const txt = `[${currentDate}] ${n.title}\n${n.content}`; if(navigator.share) navigator.share({title:'S-Note', text:txt}); else { navigator.clipboard.writeText(txt); alert("복사됨"); } }
+    function backupData(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(appData)],{type:'application/json'})); a.download=`S_Note_Backup_${getToday()}.json`; a.click(); }
+
+    // ===== Supabase Sync =====
+    function sbConfig(){ return { url: localStorage.getItem(SB_URL_KEY)||'', key: localStorage.getItem(SB_KEY_KEY)||'' }; }
+    function syncCode(){ return (localStorage.getItem(SB_CODE_KEY)||'').trim(); }
+    function getSb(){ const c=sbConfig(); if(!c.url || !c.key || !window.supabase) return null; if(!sbClient) sbClient = window.supabase.createClient(c.url, c.key); return sbClient; }
+    function setSbStatus(msg){ const el=document.getElementById('sb-status'); if(el) el.innerText=msg; }
+    function updateSyncUI(){ const c=sbConfig(), code=syncCode(); const u=document.getElementById('sb-url'), k=document.getElementById('sb-key'), cd=document.getElementById('sync-code'); if(u && !u.value) u.value=c.url; if(k && !k.value) k.value=c.key; if(cd && !cd.value) cd.value=code; setSbStatus((c.url&&c.key&&code) ? '동기화 준비됨' : 'URL/Key/코드 필요'); }
+    function saveSbConfig(){ const url=document.getElementById('sb-url').value.trim(), key=document.getElementById('sb-key').value.trim(); if(!url || !key){ alert('Supabase URL과 Anon Key를 입력하세요.'); return; } localStorage.setItem(SB_URL_KEY,url); localStorage.setItem(SB_KEY_KEY,key); sbClient=null; setSbStatus('연결 정보 저장됨.'); }
+    function saveSyncCode(){ const code=document.getElementById('sync-code').value.trim(); if(!code){ alert('동기화 코드를 입력하세요.'); return; } localStorage.setItem(SB_CODE_KEY,code); setSbStatus('동기화 코드 저장됨. 지금 동기화를 눌러주세요.'); initSync(); }
+    function scheduleRemoteSave(){ if(sbSyncing) return; clearTimeout(sbUploadTimer); sbUploadTimer=setTimeout(uploadRemote, 1200); }
+    async function uploadRemote(){ const sb=getSb(), code=syncCode(); if(!sb || !code) return; if(sbSyncing) return; sbSyncing=true; try{ const now=new Date().toISOString(); appData.settings.lastSync=now; const {error}=await sb.rpc('snote_put',{p_code:code,p_data:appData}); setSbStatus(error ? ('업로드 오류: '+error.message) : ('동기화 완료 '+new Date().toLocaleTimeString())); }catch(e){ setSbStatus('업로드 오류'); } finally{ sbSyncing=false; } }
+    async function initSync(){ const sb=getSb(), code=syncCode(); if(!sb){ setSbStatus('Supabase 미설정'); return; } if(!code){ setSbStatus('동기화 코드 필요'); return; } const {data,error}=await sb.rpc('snote_get',{p_code:code}); if(error){ setSbStatus('조회 오류: '+error.message); return; } const remote=data && data.data; const remoteAt=data && data.updated_at; const localSync=appData.settings.lastSync||''; if(remote && remoteAt && (!localSync || new Date(remoteAt)>new Date(localSync))){ if(confirm('서버에 더 새로운 데이터가 있습니다. 서버 데이터로 덮어쓸까요?')){ appData={...appData,...remote, settings:{...appData.settings,...(remote.settings||{}), lastSync:remoteAt}}; currentDate=appData.settings.lastDate||getToday(); currentSlot=appData.settings.lastSlot||1; saveData(); applySettings(); renderComboSlots(); updateUI(); setSbStatus('서버 데이터로 동기화됨'); } else { uploadRemote(); } } else { uploadRemote(); } }
+    function syncNow(){ initSync(); }
+
+    function exportText(){ const list = getFilterNotes(); let txt = list.map(n => `[${n.d}] ${n.title}\n${n.content}`).join('\n\n---\n\n'); const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([txt],{type:'text/plain'})); a.download='Note.txt'; a.click(); }
+    function exportDoc(){ const list = getFilterNotes(); let html = `<html><body>`; list.forEach(n => html += `<h2>[${n.d}] ${n.title}</h2><p style="color:blue;font-weight:bold;">${n.title}</p><p>${n.content.replace(/\n/g,'<br>')}</p><hr>`); html += `</body></html>`; const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([html],{type:'application/msword'})); a.download='Note.doc'; a.click(); }
+    function setPassword(){ const p=prompt(t('pass')); if(p!==null){appData.settings.password=p; saveData(); alert("설정됨");} }
+    function getFilterNotes() { const range = document.querySelector('input[name="ex-range"]:checked').value; let targets = []; if(range === 'today') { const k = `${currentDate}_${currentSlot}`; if(appData.notes[k]) targets.push({d:currentDate, ...appData.notes[k]}); } else { const start = (range=='period') ? document.getElementById('ex-start').value : '0000-00-00'; const end = (range=='period') ? document.getElementById('ex-end').value : '9999-99-99'; Object.keys(appData.notes).sort().forEach(k => { const [d, s] = k.split('_'); if(range=='all' || (d >= start && d <= end)) targets.push({d, ...appData.notes[k]}); }); } return targets; }
+
+    function scrollToTop() { document.getElementById('main-content').scrollTo({top: 0, behavior: 'smooth'}); }
+    function scrollToBottom() { var main = document.getElementById('main-content'); main.scrollTo({top: main.scrollHeight, behavior: 'smooth'}); }
+    function syncThemeChrome(){ const d=document.body.classList.contains('dark-mode'); document.documentElement.classList.toggle('dark-mode', d); const m=document.querySelector('meta[name="theme-color"]'); if(m) m.setAttribute('content', d ? '#121212' : '#ffffff'); }
+    function applySettings() { document.body.classList.toggle('dark-mode', appData.settings.theme=='dark'); syncThemeChrome(); document.getElementById('note-content').style.fontSize=appData.settings.fontSize+'px'; if(appData.settings.dockMode==='fixed') toggleDockMode(true); else { const p=appData.settings.dockPos; document.getElementById('transformer-dock').style.transform=`translate3d(${p.x}px,${p.y}px,0)`; } }
+    function isMobileDevice(){ return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || (window.matchMedia && matchMedia('(pointer: coarse)').matches); }
+    /* 모바일: 브라우저 전체화면(Fullscreen API)은 안드로이드 하단 키(뒤로/홈/최근앱)를 숨기므로 쓰지 않고, 날짜바를 접는 '넓게 보기'로 대체. PC: 기존 전체화면 유지 */
+    function toggleFullScreen(){
+        if(isMobileDevice()){ if(document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(()=>{}); const r=document.getElementById('row-date'); if(r) r.style.display = (r.style.display==='none') ? '' : 'none'; return; }
+        if(!document.fullscreenElement) document.documentElement.requestFullscreen().catch(()=>{}); else if(document.exitFullscreen) document.exitFullscreen();
+    }
+    function toggleTheme(){ document.body.classList.toggle('dark-mode'); syncThemeChrome(); appData.settings.theme=document.body.classList.contains('dark-mode')?'dark':'light'; saveData(); }
+    function goTrans(l){ const t=encodeURIComponent(document.getElementById('note-content').value); window.open(`https://translate.google.com/?sl=auto&tl=${l}&text=${t}&op=translate`); }
+    function openPopup(id){ 
+        document.getElementById(id).style.display='flex'; 
+        if(id==='sync-popup') updateSyncUI();
+        history.pushState({popup:id}, null, "#popup"); 
+        setTimeout(() => {
+            const firstBtn = document.querySelector(`#${id} .menu-btn`);
+            if(firstBtn) firstBtn.focus();
+        }, 100);
+    }
+    function closePopup(id){ document.getElementById(id).style.display='none'; }
+    function openExportPopup(){ openPopup('export-popup'); }
+    function toggleLedgerVisibility(){ const p=document.getElementById('ledger-panel'); if(p.classList.contains('ledger-hidden')){p.classList.remove('ledger-hidden'); document.getElementById('btn-restore-ledger').style.display='none';} else{p.classList.add('ledger-hidden'); document.getElementById('btn-restore-ledger').style.display='flex';} }
+    function toggleLedgerExpand(){ document.getElementById('ledger-panel').classList.toggle('expanded'); }
+    
+    function toggleDockMode(force){ 
+        const d=document.getElementById('transformer-dock'); 
+        if(force===true || !d.classList.contains('fixed-bar')){
+            d.classList.add('fixed-bar'); d.style.transform='none'; appData.settings.dockMode='fixed';
+        } else{
+            d.classList.remove('fixed-bar'); 
+            const x = appData.settings.dockPos.x || 0; const y = appData.settings.dockPos.y || 0;
+            d.style.transform=`translate3d(${x}px,${y}px,0)`; 
+            appData.settings.dockMode='float';
+        } 
+        saveData(); 
+    }
+    
+    function initGestures() {
+        const m = document.getElementById('main-content');
+        let sx=0; m.addEventListener('touchstart', e=>sx=e.touches[0].clientX, {passive: true});
+        m.addEventListener('touchend', e=>{ if(Math.abs(e.changedTouches[0].clientX-sx)>100) navAction(e.changedTouches[0].clientX<sx?'next':'prev'); });
+        const ca = document.getElementById('note-content'); let iD=0;
+        ca.addEventListener('touchstart', e => { if(e.touches.length===2) iD = Math.hypot(e.touches[0].pageX-e.touches[1].pageX, e.touches[0].pageY-e.touches[1].pageY); }, {passive: false});
+        ca.addEventListener('touchmove', e => { if(e.touches.length===2) { e.preventDefault(); const d = Math.hypot(e.touches[0].pageX-e.touches[1].pageX, e.touches[0].pageY-e.touches[1].pageY); if(Math.abs(d-iD)>30) { let s = appData.settings.fontSize; d>iD ? s++ : s--; if(s<10)s=10; if(s>40)s=40; appData.settings.fontSize=s; ca.style.fontSize=s+'px'; iD=d; saveData(); } } }, {passive: false});
+        
+        const dock = document.getElementById('transformer-dock'); 
+        const handle = dock.querySelector('.move-btn');
+        let active=false, dx=0, dy=0, startX=0, startY=0;
+        handle.addEventListener('touchstart', e=>{
+            if(dock.classList.contains('fixed-bar')) return;
+            active=true; 
+            const t = e.touches[0];
+            startX = t.clientX; startY = t.clientY;
+            dx=t.clientX-appData.settings.dockPos.x; dy=t.clientY-appData.settings.dockPos.y;
+            e.preventDefault(); 
+        }, {passive: false});
+        document.addEventListener('touchmove', e=>{
+            if(active){
+                e.preventDefault();
+                const t = e.touches[0];
+                const x=t.clientX-dx; const y=t.clientY-dy; 
+                if (Math.abs(t.clientX - startX) > 5 || Math.abs(t.clientY - startY) > 5) {
+                   dock.style.transform=`translate3d(${x}px,${y}px,0)`; appData.settings.dockPos={x,y};
+                }
+            }
+        }, {passive: false});
+        document.addEventListener('touchend', (e) => { 
+            if(active) { 
+                active = false; saveData(); 
+                const t = e.changedTouches[0];
+                if (Math.abs(t.clientX - startX) < 5 && Math.abs(t.clientY - startY) < 5) { toggleDockMode(); }
+            } 
+        });
+    }
+    
+    function initKeyboard(){ 
+        window.onpopstate = () => document.querySelectorAll('.popup-overlay').forEach(p=>p.style.display='none'); 
+        document.addEventListener('keydown', e=>{ 
+            if(e.key === 'Escape') document.querySelectorAll('.popup-overlay').forEach(p=>p.style.display='none'); 
+            
+            const comboList = document.getElementById('combo-list');
+            if(comboList.classList.contains('open')) {
+                if(e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+                    e.preventDefault();
+                    const items = document.querySelectorAll('.combo-item');
+                    if(e.key === 'ArrowDown') comboNavIndex = Math.min(comboNavIndex + 1, items.length - 1);
+                    else comboNavIndex = Math.max(comboNavIndex - 1, 0);
+                    
+                    items.forEach(it => it.classList.remove('highlight'));
+                    if(items[comboNavIndex]) {
+                        items[comboNavIndex].classList.add('highlight');
+                        items[comboNavIndex].scrollIntoView({block:'nearest'});
+                    }
+                    return;
+                }
+                if(e.key === 'Enter' && comboNavIndex >= 0) {
+                    e.preventDefault();
+                    const items = document.querySelectorAll('.combo-item');
+                    if(items[comboNavIndex]) items[comboNavIndex].click();
+                    return;
+                }
+            }
+            
+            if(e.altKey) {
+                if(e.key === 'ArrowLeft') { e.preventDefault(); navAction('prev'); }
+                if(e.key === 'ArrowRight') { e.preventDefault(); navAction('next'); }
+                if(e.key === 'ArrowDown') { e.preventDefault(); toggleCombo(); } 
+            } else if(e.target.tagName!='INPUT' && e.target.tagName!='TEXTAREA'){ 
+                if(e.key=='ArrowLeft')navAction('prev'); 
+                if(e.key=='ArrowRight')navAction('next'); 
+            } 
+        }); 
+    }
+    
+    function toggleLedgerType() {
+        ledgerIsExpense = !ledgerIsExpense;
+        const btn = document.getElementById('ledger-toggle-btn');
+        btn.innerText = ledgerIsExpense ? t('exp') : t('inc');
+        if(ledgerIsExpense) {
+            btn.className = 'toggle-type-btn type-exp';
+        } else {
+            btn.className = 'toggle-type-btn type-inc';
+        }
+    }
+    
+    function ensureVisible(el) {
+        setTimeout(() => {
+            el.scrollIntoView({behavior: 'smooth', block: 'center'});
+        }, 300);
+    }
+
+    function renderLedger(){ const b=document.getElementById('ledger-list-container'); b.innerHTML=''; let s=0; (appData.ledger[currentDate]||[]).forEach((x,i)=>{ if(x.type)s+=x.val;else s-=x.val; const d=document.createElement('div'); d.className='ledger-row'; d.innerHTML=`<span style="color:${x.type?'green':'red'}">${x.type?'+':'-'} ${x.val} (${x.desc})</span><span onclick="delMoney(${i})" style="color:red;cursor:pointer;">X</span>`; b.appendChild(d); }); document.getElementById('ledger-balance').innerText=`${t('balance')}: $${s}`; }
+    function addMoney(){ 
+        const d=document.getElementById('money-desc').value; 
+        const v=Number(document.getElementById('money-val').value); 
+        if(!v)return; 
+        if(!appData.ledger[currentDate])appData.ledger[currentDate]=[]; 
+        appData.ledger[currentDate].push({type:!ledgerIsExpense, desc:d, val:v}); 
+        saveData(); renderLedger(); 
+        document.getElementById('money-desc').value=''; 
+        document.getElementById('money-val').value=''; 
+    }
+    function delMoney(i){ if(confirm(t('alert_del'))){ appData.ledger[currentDate].splice(i,1); saveData(); renderLedger(); } }
+</script>
+</body>
+</html>
