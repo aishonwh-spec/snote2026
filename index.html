@@ -4,7 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>S-Note v11.20 (PC App Mode)</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="snote2026">
+<title>snote2026</title>
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;700&family=Roboto:wght@400;700&family=Noto+Sans+Khmer:wght@400;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
@@ -189,7 +194,7 @@
 <div id="app-container">
     <header id="main-header">
         <div id="row-top" class="top-bar-row">
-            <div class="app-title">S-Note v11.20</div>
+            <div class="app-title">snote2026</div>
             <div style="position:relative;">
                 <button id="combo-btn" onclick="toggleCombo()">노트 ▼</button>
                 <div id="combo-list" class="down"></div>
@@ -227,7 +232,7 @@
     <main id="main-content">
         <div class="title-row">
             <span class="thumb-nav" onclick="navAction('prev')">&lt;</span>
-            <input type="text" id="note-title" placeholder="Title" oninput="autoSave()">
+            <input type="text" id="note-title" name="snote_subject_field" placeholder="Title" oninput="autoSave(event)" autocomplete="off" autocorrect="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other">
             <span class="thumb-nav" onclick="navAction('next')">&gt;</span>
         </div>
         
@@ -342,11 +347,11 @@
     <div class="popup-box">
         <h3>동기화 (Supabase)</h3>
         <div style="display:flex; flex-direction:column; gap:8px;">
-            <input id="sb-url" type="text" placeholder="Supabase URL (https://xxxx.supabase.co)" style="padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--bg-color); color:var(--text-main);">
-            <input id="sb-key" type="password" placeholder="Anon Key" style="padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--bg-color); color:var(--text-main);">
+            <input id="sb-url" autocomplete="off" data-lpignore="true" data-1p-ignore="true" type="text" placeholder="Supabase URL (https://xxxx.supabase.co)" style="padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--bg-color); color:var(--text-main);">
+            <input id="sb-key" autocomplete="off" data-lpignore="true" data-1p-ignore="true" type="password" placeholder="Anon Key" style="padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--bg-color); color:var(--text-main);">
             <button class="menu-btn" onclick="saveSbConfig()">연결 정보 저장</button>
             <hr style="margin:6px 0; border:none; border-top:1px solid var(--border);">
-            <input id="sync-code" type="text" placeholder="동기화 코드 (비밀번호처럼 긴 문자열)" style="padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--bg-color); color:var(--text-main);">
+            <input id="sync-code" autocomplete="off" data-lpignore="true" data-1p-ignore="true" type="text" placeholder="동기화 코드 (비밀번호처럼 긴 문자열)" style="padding:8px; border:1px solid var(--border); border-radius:8px; background:var(--bg-color); color:var(--text-main);">
             <button class="menu-btn" onclick="saveSyncCode()">동기화 코드 저장</button>
             <button class="menu-btn" onclick="syncNow()" style="border-color:var(--primary); color:var(--primary); font-weight:bold;">지금 동기화</button>
             <div id="sb-status" style="font-size:12px; color:var(--text-sub); margin-top:4px;"></div>
@@ -451,7 +456,8 @@
         });
         
         updateInterface(); 
-        initSync(); startAutoSync();
+        Promise.resolve(initSync()).finally(cleanAutofilledTitles); startAutoSync();
+        if('serviceWorker' in navigator && location.protocol.startsWith('http')) navigator.serviceWorker.register('sw.js').catch(()=>{});
         window.addEventListener('resize', () => { updateInterface(); }); 
     };
 
@@ -526,8 +532,10 @@
         el.style.height = el.scrollHeight + 'px';
     }
 
-    function autoSave() {
+    function autoSave(ev) {
         const key = `${currentDate}_${currentSlot}`;
+        /* 브라우저 자동완성은 사람이 입력한 InputEvent가 아니므로(inputType 없음) 제목 칸에 채워져도 저장하지 않고 되돌린다 */
+        if (ev && ev.type === 'input' && ev.target && ev.target.id === 'note-title' && !ev.inputType) { const n0 = appData.notes[key]; ev.target.value = (n0 && n0.title) || ''; return; }
         const title = document.getElementById('note-title').value.trim();
         const content = document.getElementById('note-content').value.trim();
         
@@ -749,8 +757,8 @@
     function setSearchMode(m) { searchMode=m; document.getElementById('btn-or').className=`search-mode-btn ${m=='OR'?'active':''}`; document.getElementById('btn-and').className=`search-mode-btn ${m=='AND'?'active':''}`; runSearch(); }
     function runSearch() { const box = document.getElementById('search-results'); box.innerHTML=''; if(searchKeywords.length === 0) return; const res = []; Object.keys(appData.notes).forEach(k => { const n = appData.notes[k]; const text = (n.title + " " + n.content + " " + (n.tags||[]).join(" ")).toLowerCase(); let match = (searchMode === 'OR') ? searchKeywords.some(kw => text.includes(kw.toLowerCase())) : searchKeywords.every(kw => text.includes(kw.toLowerCase())); if(match) { const [d, sId] = k.split('_'); const sName = appData.slots.find(s=>s.id==sId)?.name||''; res.push({d, sId, sName, t:n.title, c:n.content}); } }); res.sort((a,b)=>b.d.localeCompare(a.d)).forEach(r => { const d = document.createElement('div'); d.className='result-item'; d.innerHTML = `<b>[${r.d}] ${r.sName}</b> ${r.t} <br><small>${r.c.substring(0,40)}...</small>`; d.onclick = () => { currentDate=r.d; currentSlot=parseInt(r.sId); updateUI(); toggleHistory(); }; box.appendChild(d); }); }
     
-    function shareNative() { const k = `${currentDate}_${currentSlot}`; const n = appData.notes[k]||{}; const txt = `[${currentDate}] ${n.title}\n${n.content}`; if(navigator.share) navigator.share({title:'S-Note', text:txt}); else { navigator.clipboard.writeText(txt); alert("복사됨"); } }
-    function backupData(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(appData)],{type:'application/json'})); a.download=`S_Note_Backup_${getToday()}.json`; a.click(); }
+    function shareNative() { const k = `${currentDate}_${currentSlot}`; const n = appData.notes[k]||{}; const txt = `[${currentDate}] ${n.title}\n${n.content}`; if(navigator.share) navigator.share({title:'snote2026', text:txt}); else { navigator.clipboard.writeText(txt); alert("복사됨"); } }
+    function backupData(){ const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([JSON.stringify(appData)],{type:'application/json'})); a.download=`snote2026_Backup_${getToday()}.json`; a.click(); }
 
     // ===== Supabase Sync =====
     function sbConfig(){ return { url: localStorage.getItem(SB_URL_KEY)||'', key: localStorage.getItem(SB_KEY_KEY)||'' }; }
@@ -812,6 +820,18 @@
         try{ smartResize(cb); }catch(e){}
         try{ renderTags(); renderLedger(); }catch(e){}
         if(main) main.scrollTop = sc;                            // 스크롤 위치 유지 (맨 위로 안 올라감)
+    }
+    /* 자동완성으로 제목에 저장돼 버린 Supabase 주소 정리 */
+    function cleanAutofilledTitles(){
+        try{
+            const u=((typeof sbConfig==='function' && sbConfig().url)||'').trim().replace(/\/+$/,''); if(!u) return;
+            let ch=false;
+            Object.keys(appData.notes||{}).forEach(k=>{
+                const n=appData.notes[k]; if(!n || !n.title) return;
+                if(n.title.trim().replace(/\/+$/,'')===u){ n.title=''; ch=true; if(!(n.content||'').trim() && (!n.tags || !n.tags.length)) delete appData.notes[k]; }
+            });
+            if(ch){ saveData(); softRefreshUI(); }
+        }catch(e){}
     }
     function applyRemote(remote, stamp){
         sbApplying=true;
