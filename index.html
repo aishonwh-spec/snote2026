@@ -187,6 +187,59 @@
     .menu-btn { width: 100%; padding: 12px; margin-bottom: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-color); text-align: left; font-size: 14px; cursor: pointer; color: var(--text-main); display: flex; align-items: center; gap: 8px; }
     .menu-btn:focus { border-color: var(--primary); background: var(--tag-blue); }
     #hidden-date-picker, #import-file { display: none; }
+
+    /* ===== 달력 (Month View) ===== */
+    #calendar-view { position: absolute; inset: 0; z-index: 400; background: var(--card-bg); display: none; flex-direction: column; padding-bottom: var(--safe-bottom); }
+    #calendar-view.open { display: flex; }
+    .cal-head { flex-shrink: 0; border-bottom: 1px solid var(--border); padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; }
+    .cal-row { display: flex; align-items: center; gap: 6px; justify-content: space-between; }
+    .cal-title { font-size: 17px; font-weight: bold; cursor: pointer; white-space: nowrap; flex: 1; text-align: center; }
+    .cal-btn { min-width: 34px; height: 34px; border-radius: 17px; border: 1px solid var(--border); background: var(--bg-color); color: var(--text-main); font-size: 14px; cursor: pointer; padding: 0 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; white-space: nowrap; }
+    .cal-btn.primary { background: rgba(41,121,255,0.1); color: var(--primary); border-color: var(--primary); font-weight: bold; }
+    #cal-slot { flex: 0 1 auto; min-width: 0; max-width: 42%; height: 34px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-color); color: var(--text-main); font-size: 13px; font-weight: bold; padding: 0 8px; }
+    .cal-icons { display: flex; gap: 4px; margin-left: auto; flex-shrink: 0; }
+    .cal-icons .cal-btn { padding: 0 8px; min-width: 32px; }
+    .lg-sum { display: flex; justify-content: space-between; gap: 6px; font-size: 13px; font-weight: bold; padding: 8px; border-radius: 8px; background: var(--bg-color); margin-bottom: 8px; }
+    .lg-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 4px; border-bottom: 1px solid var(--border); cursor: pointer; font-size: 13px; }
+    .lg-row small { display: block; color: var(--text-sub); font-size: 11px; max-width: 160px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cal-week, .cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+    .cal-week div { text-align: center; font-size: 12px; padding: 4px 0; color: var(--text-sub); border-bottom: 1px solid var(--border); }
+    .cal-week div:first-child { color: #e53935; } .cal-week div:last-child { color: #1e88e5; }
+    .cal-grid { flex: 1; min-height: 0; }
+    .cal-cell { border-right: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 2px; overflow: hidden; cursor: pointer; display: flex; flex-direction: column; gap: 1px; min-width: 0; min-height: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+    .cal-cell:nth-child(7n) { border-right: none; }
+    .cal-cell.other { opacity: 0.38; }
+    .cal-cell:active { background: var(--tag-blue); }
+    .cal-num { font-size: 12px; width: 20px; height: 20px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; flex-shrink: 0; }
+    .cal-cell.sun .cal-num { color: #e53935; } .cal-cell.sat .cal-num { color: #1e88e5; }
+    .cal-cell.today .cal-num { background: var(--primary); color: #fff; }
+    html.dark-mode .cal-cell.today .cal-num { color: #000; }
+    .cal-badges { display: flex; flex-wrap: wrap; gap: 1px; font-size: 10px; line-height: 12px; min-height: 12px; }
+    .cal-badges .dim { opacity: 0.35; }
+    .cal-sum { display: none; font-size: 10px; color: var(--text-sub); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cal-ev { font-size: 9px; line-height: 14px; padding: 0 3px; border-radius: 3px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0; }
+    .cal-more { font-size: 9px; color: var(--text-sub); }
+    .cal-hint { flex-shrink: 0; font-size: 11px; color: var(--text-sub); padding: 3px 8px; text-align: center; border-top: 1px solid var(--border); }
+    @media (min-width: 600px) { .cal-sum { display: block; } .cal-ev { font-size: 11px; line-height: 16px; } .cal-num { font-size: 13px; } .cal-badges { font-size: 12px; line-height: 14px; } }
+
+    /* ===== 노트 화면: 사진/녹음/일정 ===== */
+    #extras-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; flex-shrink: 0; align-items: center; }
+    .ex-btn { height: 32px; padding: 0 10px; border-radius: 16px; border: 1px solid var(--border); background: var(--bg-color); color: var(--text-main); font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 4px; white-space: nowrap; }
+    .ex-btn.rec { background: #d32f2f; color: #fff; border-color: #d32f2f; animation: recpulse 1s infinite; }
+    @keyframes recpulse { 50% { opacity: 0.65; } }
+    #media-status { font-size: 12px; color: var(--text-sub); }
+    #event-list { display: none; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; flex-shrink: 0; }
+    .ev-chip { color: #fff; font-size: 12px; padding: 3px 9px; border-radius: 12px; cursor: pointer; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    #media-list { display: none; flex-direction: column; gap: 8px; margin-bottom: 8px; flex-shrink: 0; }
+    #media-thumbs { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; }
+    .thumb { position: relative; flex: 0 0 auto; width: 88px; height: 88px; border-radius: 8px; overflow: hidden; border: 1px solid var(--border); background: var(--bg-color); }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: pointer; }
+    .thumb .x { position: absolute; top: 2px; right: 2px; width: 22px; height: 22px; border-radius: 50%; border: none; background: rgba(0,0,0,0.6); color: #fff; font-size: 12px; cursor: pointer; padding: 0; }
+    .audio-row { display: flex; align-items: center; gap: 6px; }
+    .audio-row audio { flex: 1; min-width: 0; height: 36px; }
+    .audio-row .dur { font-size: 12px; color: var(--text-sub); flex-shrink: 0; }
+    .audio-row .x { border: none; background: none; color: red; font-size: 16px; cursor: pointer; flex-shrink: 0; }
+    .ev-input { padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg-color); color: var(--text-main); font-size: 14px; width: 100%; font-family: inherit; }
 </style>
 </head>
 <body>
@@ -218,6 +271,7 @@
                     <span class="date-short" id="date-text-short">...</span>
                 </div>
                 <input type="date" id="hidden-date-picker" onchange="pickDate(this.value)">
+                <button class="nav-btn" id="btn-open-cal" onclick="openCalendar()" title="달력">📅</button>
                 <button class="nav-btn" onclick="navAction('next')">▶</button>
                 <button class="nav-btn" onclick="navAction('last')">⏭</button>
                 
@@ -235,6 +289,18 @@
             <input type="text" id="note-title" name="snote_subject_field" placeholder="Title" oninput="autoSave(event)" autocomplete="off" autocorrect="off" data-lpignore="true" data-1p-ignore="true" data-form-type="other">
             <span class="thumb-nav" onclick="navAction('next')">&gt;</span>
         </div>
+        
+        <div id="extras-bar">
+            <button class="ex-btn" onclick="document.getElementById('cam-input').click()">📷 촬영</button>
+            <button class="ex-btn" onclick="document.getElementById('gal-input').click()">🖼 갤러리</button>
+            <button class="ex-btn" id="rec-btn" onclick="toggleRecord()">🎙 녹음</button>
+            <button class="ex-btn" onclick="openEventEditor(currentDate)">📅 일정</button>
+            <span id="media-status"></span>
+            <input type="file" id="cam-input" accept="image/*" capture="environment" style="display:none" onchange="handleImageFiles(this)">
+            <input type="file" id="gal-input" accept="image/*" multiple style="display:none" onchange="handleImageFiles(this)">
+        </div>
+        <div id="event-list"></div>
+        <div id="media-list" ontouchstart="event.stopPropagation()" ontouchend="event.stopPropagation()"></div>
         
         <textarea id="note-content" placeholder="Content... (Pinch to zoom)" oninput="smartResize(this); autoSave()" onkeydown="handleContentKey(event)"></textarea>
         
@@ -287,6 +353,29 @@
             <button class="float-btn" id="btn-restore-ledger" onclick="toggleLedgerVisibility()">💰</button>
             <button class="float-btn" onclick="scrollToBottom()">▼</button>
         </div>
+    </div>
+    <div id="calendar-view">
+        <div class="cal-head">
+            <div class="cal-row">
+                <select id="cal-slot" onchange="calChangeSlot(this.value)" title="노트 종류"></select>
+                <div class="cal-icons">
+                    <button class="cal-btn" onclick="openLedgerSummary()" title="가계부 (이달 요약)">💰</button>
+                    <button class="cal-btn" onclick="openEventEditor(getToday())" title="일정 추가">📅＋</button>
+                    <button class="cal-btn" onclick="toggleTheme()" title="다크모드">🌙</button>
+                    <button class="cal-btn" onclick="openPopup('sync-popup')" title="동기화">🔄</button>
+                    <button class="cal-btn" onclick="closeCalendar()" title="노트로 돌아가기">📝</button>
+                </div>
+            </div>
+            <div class="cal-row">
+                <button class="cal-btn" onclick="calMove(-1)">◀</button>
+                <div class="cal-title" id="cal-title" onclick="calGoThisMonth()">...</div>
+                <button class="cal-btn" onclick="calMove(1)">▶</button>
+                <button class="cal-btn primary" onclick="calOpenToday()">오늘</button>
+            </div>
+        </div>
+        <div class="cal-week"><div>일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div>토</div></div>
+        <div class="cal-grid" id="cal-grid"></div>
+        <div class="cal-hint">📝노트 💰가계부 📷사진 🎙녹음 · 날짜를 누르면 노트, 길게 누르면 일정 추가 · 💰 위 아이콘은 이달 가계부 요약</div>
     </div>
 </div>
 
@@ -361,12 +450,47 @@
     </div>
 </div>
 
+<div id="event-popup" class="popup-overlay" onclick="if(event.target==this)closePopup('event-popup')">
+    <div class="popup-box">
+        <h3 id="ev-heading" style="margin-top:0;">일정 추가</h3>
+        <div style="display:flex; flex-direction:column; gap:8px;">
+            <input type="date" id="ev-date" class="ev-input">
+            <input type="time" id="ev-time" class="ev-input">
+            <input type="text" id="ev-title" class="ev-input" name="snote_event_title" placeholder="제목" autocomplete="off" data-lpignore="true" data-1p-ignore="true">
+            <textarea id="ev-memo" class="ev-input" rows="3" placeholder="메모" autocomplete="off"></textarea>
+            <div id="ev-colors" style="display:flex; gap:8px; flex-wrap:wrap; padding:2px;"></div>
+        </div>
+        <div style="display:flex; gap:8px; margin-top:12px;">
+            <button class="menu-btn" style="justify-content:center; margin:0; color:var(--primary); font-weight:bold;" onclick="saveEvent()">저장</button>
+            <button class="menu-btn" id="ev-del-btn" style="justify-content:center; margin:0; color:red;" onclick="deleteEvent()">삭제</button>
+            <button class="menu-btn" style="justify-content:center; margin:0;" onclick="closePopup('event-popup')">취소</button>
+        </div>
+    </div>
+</div>
+
+<div id="ledger-popup" class="popup-overlay" onclick="if(event.target==this)closePopup('ledger-popup')">
+    <div class="popup-box">
+        <h3 id="lg-title" style="margin-top:0;">💰 가계부</h3>
+        <div id="lg-sum" class="lg-sum"></div>
+        <div id="lg-list"></div>
+        <button onclick="closePopup('ledger-popup')" style="margin-top:10px; width:100%; padding:10px;">닫기</button>
+    </div>
+</div>
+
+<div id="img-popup" class="popup-overlay" style="flex-direction:column; gap:12px;" onclick="if(event.target==this)closePopup('img-popup')">
+    <img id="img-full" alt="" style="max-width:96%; max-height:78%; object-fit:contain; border-radius:6px;">
+    <div style="display:flex; gap:10px;">
+        <button class="menu-btn" style="width:auto; margin:0; justify-content:center; color:red;" onclick="deleteMedia(imgViewId)">🗑 삭제</button>
+        <button class="menu-btn" style="width:auto; margin:0; justify-content:center;" onclick="closePopup('img-popup')">닫기</button>
+    </div>
+</div>
+
 <script>
     // ==========================================
-    // S-Note v11.20 (App Mode + Cleaners)
+    // snote2026 v12 (Calendar + Photo + Voice) / base: S-Note v11.20 (App Mode + Cleaners)
     // ==========================================
     const DB_KEY = 'S_NOTE_MASTER_DB'; 
-    let appData = { settings: {theme:'light', fontSize:16, lastDate:getToday(), lastSlot:1, dockMode:'float', dockPos:{x:0,y:0}, password:'', uiLang:'ko'}, slots:[{id:1,name:'일상일기'},{id:2,name:'업무일기'},{id:3,name:'업무노트'},{id:4,name:'개발노트'},{id:5,name:'사건사고'}], notes:{}, ledger:{}, tags:{} };
+    let appData = { settings: {theme:'light', fontSize:16, lastDate:getToday(), lastSlot:1, dockMode:'float', dockPos:{x:0,y:0}, password:'', uiLang:'ko'}, slots:[{id:1,name:'일상일기'},{id:2,name:'업무일기'},{id:3,name:'업무노트'},{id:4,name:'개발노트'},{id:5,name:'사건사고'}], notes:{}, ledger:{}, tags:{}, events:{} };
     let currentDate = appData.settings.lastDate;
     let currentSlot = appData.settings.lastSlot;
     let saveTimer;
@@ -423,12 +547,14 @@
     };
     function t(key){ return UI_TEXT[appData.settings.uiLang||'ko'][key] || key; }
 
-    function getToday(){ return new Date().toISOString().split('T')[0]; }
+    function pad2(n){ return String(n).padStart(2,'0'); }
+    function getToday(){ const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; }
 
     window.onload = function() {
         loadData(); 
         if(appData.settings.password) { /* 생략 */ }
         applySettings(); renderComboSlots(); updateUI();
+        openCalendar(true); /* 첫 진입: 월간 달력 */
         initGestures(); initKeyboard();
         
         document.querySelectorAll('input[name="ex-range"]').forEach(r => {
@@ -540,9 +666,11 @@
         const content = document.getElementById('note-content').value.trim();
         
         if (title === '' && content === '') {
-            if (appData.notes[key] && (!appData.notes[key].tags || appData.notes[key].tags.length === 0)) {
-                delete appData.notes[key];
-                saveData();
+            const n1 = appData.notes[key];
+            if (n1) {
+                const noTags = !n1.tags || n1.tags.length === 0, noMedia = !n1.media || n1.media.length === 0;
+                if (noTags && noMedia) { delete appData.notes[key]; saveData(); }
+                else { n1.title = ''; n1.content = ''; clearTimeout(saveTimer); saveTimer = setTimeout(()=>saveData(), 500); }
             }
             return;
         }
@@ -632,7 +760,7 @@
         cb.value = note.content||'';
         initResize(cb);
         
-        renderTags(); renderLedger();
+        renderTags(); renderLedger(); renderEvents(); renderMedia();
         
         if(document.getElementById('history-panel').style.display==='flex') setTimeout(() => scrollToBottom(), 50);
         else scrollToTop();
@@ -681,8 +809,9 @@
             const isTitleEmpty = !n.title || n.title.trim() === '';
             const isContentEmpty = !n.content || n.content.trim() === '';
             const isTagsEmpty = !n.tags || n.tags.length === 0;
+            const isMediaEmpty = !n.media || n.media.length === 0;
 
-            if (isTitleEmpty && isContentEmpty && isTagsEmpty) {
+            if (isTitleEmpty && isContentEmpty && isTagsEmpty && isMediaEmpty) {
                 delete appData.notes[key];
                 count++;
             }
@@ -818,7 +947,7 @@
         const cb = document.getElementById('note-content');
         softSetValue(cb, note.content||'');
         try{ smartResize(cb); }catch(e){}
-        try{ renderTags(); renderLedger(); }catch(e){}
+        try{ renderTags(); renderLedger(); renderEvents(); renderMedia(); if(calVisible) renderCalendar(); }catch(e){}
         if(main) main.scrollTop = sc;                            // 스크롤 위치 유지 (맨 위로 안 올라감)
     }
     /* 자동완성으로 제목에 저장돼 버린 Supabase 주소 정리 */
@@ -828,7 +957,7 @@
             let ch=false;
             Object.keys(appData.notes||{}).forEach(k=>{
                 const n=appData.notes[k]; if(!n || !n.title) return;
-                if(n.title.trim().replace(/\/+$/,'')===u){ n.title=''; ch=true; if(!(n.content||'').trim() && (!n.tags || !n.tags.length)) delete appData.notes[k]; }
+                if(n.title.trim().replace(/\/+$/,'')===u){ n.title=''; ch=true; if(!(n.content||'').trim() && (!n.tags || !n.tags.length) && (!n.media || !n.media.length)) delete appData.notes[k]; }
             });
             if(ch){ saveData(); softRefreshUI(); }
         }catch(e){}
@@ -1037,6 +1166,293 @@
         document.getElementById('money-val').value=''; 
     }
     function delMoney(i){ if(confirm(t('alert_del'))){ appData.ledger[currentDate].splice(i,1); saveData(); renderLedger(); } }
+
+    // =====================================================
+    // v12: 달력(Month View) · 일정 · 사진 · 녹음
+    // 미디어 파일은 Supabase Storage(버킷: snote-media)에 올리고, 노트에는 경로/URL 메타데이터만 저장
+    // =====================================================
+    const MEDIA_BUCKET = 'snote-media';
+    const EV_COLORS = ['#e53935','#fb8c00','#f9a825','#43a047','#1e88e5','#8e24aa'];
+    let calY = 0, calM = 0, calVisible = false, evEditing = null, evColor = EV_COLORS[4];
+    let mediaSig = '', imgViewId = null;
+
+    function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+    function ensureEvents(){ if(!appData.events || typeof appData.events !== 'object') appData.events = {}; return appData.events; }
+    function getEvents(date){ return (ensureEvents()[date] || []).slice().sort((a,b)=>(a.time||'99:99').localeCompare(b.time||'99:99')); }
+
+    /* ---------- 달력 ---------- */
+    function openCalendar(useToday){
+        const base = useToday ? getToday() : currentDate;
+        const p = base.split('-').map(Number); calY = p[0]; calM = p[1] - 1;
+        calVisible = true; document.getElementById('calendar-view').classList.add('open'); renderCalendar();
+    }
+    function closeCalendar(){ calVisible = false; document.getElementById('calendar-view').classList.remove('open'); }
+    function calMove(d){ calM += d; if(calM < 0){ calM = 11; calY--; } else if(calM > 11){ calM = 0; calY++; } renderCalendar(); }
+    function calGoThisMonth(){ const p = getToday().split('-').map(Number); calY = p[0]; calM = p[1] - 1; renderCalendar(); }
+    function calOpenDate(ds){ currentDate = ds; closeCalendar(); updateUI(); saveData(); }
+    function calOpenToday(){ calOpenDate(getToday()); }
+    function calChangeSlot(v){ currentSlot = Number(v); renderComboSlots(); updateUI(); saveData(); renderCalendar(); }
+
+    function buildCalIndex(){
+        const idx = {}, slotStr = String(currentSlot);
+        Object.keys(appData.notes || {}).forEach(k => {
+            const n = appData.notes[k]; if(!n) return;
+            const parts = k.split('_'); if(parts.length !== 2) return;
+            const has = (n.title||'').trim() || (n.content||'').trim() || (n.media && n.media.length);
+            if(!has) return;
+            const e = idx[parts[0]] || (idx[parts[0]] = {cur:null, other:false});
+            if(parts[1] === slotStr) e.cur = n; else e.other = true;
+        });
+        return idx;
+    }
+    function bindCalCell(cell, ds){
+        let timer = null, fired = false, sx = 0, sy = 0;
+        const cancel = () => clearTimeout(timer);
+        cell.addEventListener('pointerdown', e => { fired = false; sx = e.clientX; sy = e.clientY; timer = setTimeout(()=>{ fired = true; openEventEditor(ds); }, 600); });
+        cell.addEventListener('pointerup', cancel); cell.addEventListener('pointerleave', cancel); cell.addEventListener('pointercancel', cancel);
+        cell.addEventListener('pointermove', e => { if(Math.abs(e.clientX - sx) > 10 || Math.abs(e.clientY - sy) > 10) cancel(); });
+        cell.addEventListener('click', () => { if(fired){ fired = false; return; } calOpenDate(ds); });
+        cell.addEventListener('contextmenu', e => e.preventDefault());
+    }
+    function renderCalendar(){
+        const grid = document.getElementById('cal-grid'); if(!grid) return;
+        document.getElementById('cal-title').innerText = `${calY}년 ${calM+1}월`;
+        const sel = document.getElementById('cal-slot'); sel.innerHTML = '';
+        appData.slots.forEach(s => { const o = document.createElement('option'); o.value = s.id; o.textContent = (s.id <= 5) ? t('slot_'+s.id) : s.name; if(s.id == currentSlot) o.selected = true; sel.appendChild(o); });
+        const idx = buildCalIndex(), today = getToday();
+        const startDow = new Date(calY, calM, 1).getDay(), daysIn = new Date(calY, calM + 1, 0).getDate();
+        const total = Math.ceil((startDow + daysIn) / 7) * 7;
+        grid.innerHTML = ''; grid.style.gridTemplateRows = `repeat(${total/7}, minmax(0, 1fr))`;
+        for(let i = 0; i < total; i++){
+            const dt = new Date(calY, calM, 1 - startDow + i);
+            const ds = `${dt.getFullYear()}-${pad2(dt.getMonth()+1)}-${pad2(dt.getDate())}`;
+            const cell = document.createElement('div');
+            cell.className = 'cal-cell' + (dt.getMonth() !== calM ? ' other' : '') + (ds === today ? ' today' : '') + (dt.getDay() === 0 ? ' sun' : '') + (dt.getDay() === 6 ? ' sat' : '');
+            const num = document.createElement('div'); num.className = 'cal-num'; num.textContent = dt.getDate(); cell.appendChild(num);
+            const info = idx[ds], badges = document.createElement('div'); badges.className = 'cal-badges';
+            const addB = (txt, dim) => { const b = document.createElement('span'); b.textContent = txt; if(dim) b.className = 'dim'; badges.appendChild(b); };
+            let sum = '';
+            if(info && info.cur){
+                const n = info.cur, ms = n.media || [];
+                if((n.title||'').trim() || (n.content||'').trim()) addB('📝');
+                if(ms.some(m => m.type === 'image')) addB('📷');
+                if(ms.some(m => m.type === 'audio')) addB('🎙');
+                sum = (n.title||'').trim() || (n.content||'').trim().split('\n')[0];
+            } else if(info && info.other){ addB('📝', true); }
+            if((appData.ledger && appData.ledger[ds] || []).length) addB('💰');
+            cell.appendChild(badges);
+            if(sum){ const s = document.createElement('div'); s.className = 'cal-sum'; s.textContent = sum; cell.appendChild(s); }
+            const evs = getEvents(ds);
+            evs.slice(0, 2).forEach(ev => {
+                const c = document.createElement('div'); c.className = 'cal-ev'; c.style.background = ev.color || EV_COLORS[4];
+                c.textContent = (ev.time ? ev.time + ' ' : '') + ev.title;
+                c.addEventListener('click', e => { e.stopPropagation(); openEventEditor(ds, ev.id); });
+                c.addEventListener('pointerdown', e => e.stopPropagation());
+                cell.appendChild(c);
+            });
+            if(evs.length > 2){ const m = document.createElement('div'); m.className = 'cal-more'; m.textContent = `+${evs.length - 2}`; cell.appendChild(m); }
+            bindCalCell(cell, ds); grid.appendChild(cell);
+        }
+        if(!grid._swipeBound){
+            grid._swipeBound = true; let sx = 0, sy = 0;
+            grid.addEventListener('touchstart', e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive: true});
+            grid.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if(Math.abs(dx) > 70 && Math.abs(dy) < 60) calMove(dx < 0 ? 1 : -1); });
+        }
+    }
+
+
+    /* ---------- 달력: 가계부 월 요약 ---------- */
+    function showLedgerPanel(){
+        const p = document.getElementById('ledger-panel'); if(!p) return;
+        p.classList.remove('ledger-hidden'); p.classList.add('expanded');
+        const b = document.getElementById('btn-restore-ledger'); if(b) b.style.display = 'none';
+    }
+    function openLedgerSummary(){
+        const prefix = `${calY}-${pad2(calM+1)}-`, days = ['일','월','화','수','목','금','토'];
+        let inc = 0, exp = 0; const rows = [];
+        Object.keys(appData.ledger || {}).filter(d => d.startsWith(prefix)).sort().forEach(d => {
+            const arr = appData.ledger[d] || []; if(!arr.length) return;
+            let di = 0, de = 0; arr.forEach(x => { if(x.type) di += Number(x.val) || 0; else de += Number(x.val) || 0; });
+            inc += di; exp += de; rows.push({d, di, de, descs: arr.map(x => x.desc).filter(Boolean).slice(0, 3).join(', ')});
+        });
+        document.getElementById('lg-title').innerText = `💰 ${calY}년 ${calM+1}월 가계부`;
+        const f = n => n.toLocaleString();
+        const sum = document.getElementById('lg-sum'); sum.innerHTML = '';
+        [['수입', '+' + f(inc), 'var(--ledger-inc)'], ['지출', '-' + f(exp), 'var(--ledger-exp)'], ['잔액', f(inc - exp), 'var(--text-main)']].forEach(a => {
+            const sp = document.createElement('span'); sp.style.color = a[2]; sp.textContent = `${a[0]} ${a[1]}`; sum.appendChild(sp);
+        });
+        const list = document.getElementById('lg-list'); list.innerHTML = '';
+        if(!rows.length){ const e = document.createElement('div'); e.style.cssText = 'padding:14px 4px; font-size:13px; color:var(--text-sub);'; e.textContent = '이 달에는 가계부 내역이 없습니다.'; list.appendChild(e); }
+        rows.forEach(r => {
+            const dt = new Date(calY, calM, Number(r.d.slice(8)));
+            const row = document.createElement('div'); row.className = 'lg-row';
+            const left = document.createElement('div'); left.textContent = `${Number(r.d.slice(8))}일 (${days[dt.getDay()]})`;
+            if(r.descs){ const sm = document.createElement('small'); sm.textContent = r.descs; left.appendChild(sm); }
+            const right = document.createElement('div'); right.style.textAlign = 'right';
+            if(r.di){ const a = document.createElement('div'); a.style.color = 'var(--ledger-inc)'; a.textContent = '+' + f(r.di); right.appendChild(a); }
+            if(r.de){ const a = document.createElement('div'); a.style.color = 'var(--ledger-exp)'; a.textContent = '-' + f(r.de); right.appendChild(a); }
+            row.appendChild(left); row.appendChild(right);
+            row.onclick = () => { closePopup('ledger-popup'); calOpenDate(r.d); showLedgerPanel(); };
+            list.appendChild(row);
+        });
+        openPopup('ledger-popup');
+    }
+
+    /* ---------- 일정 ---------- */
+    function renderEvColors(){
+        const c = document.getElementById('ev-colors'); c.innerHTML = '';
+        EV_COLORS.forEach(col => {
+            const b = document.createElement('button'); b.type = 'button';
+            b.style.cssText = `width:30px;height:30px;border-radius:50%;padding:0;cursor:pointer;background:${col};border:3px solid ${col === evColor ? 'var(--text-main)' : 'transparent'};`;
+            b.onclick = () => { evColor = col; renderEvColors(); }; c.appendChild(b);
+        });
+    }
+    function openEventEditor(date, id){
+        ensureEvents(); const ds = date || currentDate;
+        const ev = id ? (appData.events[ds] || []).find(e => e.id === id) : null;
+        evEditing = ev ? {date: ds, id: ev.id} : null;
+        document.getElementById('ev-heading').innerText = ev ? '일정 수정' : '일정 추가';
+        document.getElementById('ev-date').value = ds;
+        document.getElementById('ev-time').value = ev ? (ev.time || '') : '';
+        document.getElementById('ev-title').value = ev ? ev.title : '';
+        document.getElementById('ev-memo').value = ev ? (ev.memo || '') : '';
+        evColor = ev ? (ev.color || EV_COLORS[4]) : EV_COLORS[4]; renderEvColors();
+        document.getElementById('ev-del-btn').style.display = ev ? '' : 'none';
+        openPopup('event-popup');
+    }
+    function saveEvent(){
+        const date = document.getElementById('ev-date').value, title = document.getElementById('ev-title').value.trim();
+        if(!date){ alert('날짜를 선택하세요.'); return; }
+        if(!title){ alert('제목을 입력하세요.'); return; }
+        const E = ensureEvents();
+        const obj = { id: evEditing ? evEditing.id : 'ev' + uid(), time: document.getElementById('ev-time').value || '', title, memo: document.getElementById('ev-memo').value, color: evColor };
+        if(evEditing){ E[evEditing.date] = (E[evEditing.date] || []).filter(e => e.id !== evEditing.id); if(!E[evEditing.date].length) delete E[evEditing.date]; }
+        (E[date] = E[date] || []).push(obj);
+        saveData(); closePopup('event-popup'); renderEvents(); if(calVisible) renderCalendar();
+    }
+    function deleteEvent(){
+        if(!evEditing || !confirm(t('alert_del'))) return;
+        const E = ensureEvents(); E[evEditing.date] = (E[evEditing.date] || []).filter(e => e.id !== evEditing.id);
+        if(!E[evEditing.date].length) delete E[evEditing.date];
+        saveData(); closePopup('event-popup'); renderEvents(); if(calVisible) renderCalendar();
+    }
+    function renderEvents(){
+        const box = document.getElementById('event-list'); if(!box) return; box.innerHTML = '';
+        const evs = getEvents(currentDate); box.style.display = evs.length ? 'flex' : 'none';
+        evs.forEach(ev => {
+            const c = document.createElement('span'); c.className = 'ev-chip'; c.style.background = ev.color || EV_COLORS[4];
+            c.textContent = (ev.time ? ev.time + ' ' : '') + ev.title; c.title = ev.memo || '';
+            c.onclick = () => openEventEditor(currentDate, ev.id); box.appendChild(c);
+        });
+    }
+
+    /* ---------- 미디어(사진/녹음) ---------- */
+    function setMediaStatus(m){ const el = document.getElementById('media-status'); if(el) el.innerText = m || ''; }
+    function fmtDur(s){ s = Math.max(0, Math.round(s || 0)); return Math.floor(s/60) + ':' + pad2(s % 60); }
+    let _folder = null;
+    async function getFolderId(){
+        const code = syncCode(); if(_folder && _folder.code === code) return _folder.id; let id;
+        try{ const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode('snote2026:' + code)); id = Array.from(new Uint8Array(buf)).slice(0, 10).map(b => b.toString(16).padStart(2, '0')).join(''); }
+        catch(e){ let h = 5381; for(let i = 0; i < code.length; i++) h = ((h << 5) + h + code.charCodeAt(i)) >>> 0; id = 'u' + h.toString(16); }
+        _folder = {code, id}; return id;
+    }
+    function mediaUrl(m){ const sb = getSb(); if(sb && m.path){ try{ return sb.storage.from(MEDIA_BUCKET).getPublicUrl(m.path).data.publicUrl; }catch(e){} } return m.url || ''; }
+    async function uploadMedia(blob, ext, contentType, type, extra, date){
+        const sb = getSb();
+        if(!sb || !syncCode()){ alert('사진/녹음을 저장하려면 먼저 🔄 동기화 설정(URL, Key, 동기화 코드)을 입력하세요.'); return null; }
+        const id = uid(), path = `${await getFolderId()}/${date}/${id}.${ext}`;
+        const {error} = await sb.storage.from(MEDIA_BUCKET).upload(path, blob, {contentType, cacheControl: '31536000', upsert: false});
+        if(error){ alert('업로드 실패: ' + error.message + '\n(Supabase Storage의 "' + MEDIA_BUCKET + '" 버킷과 정책 설정을 확인하세요)'); return null; }
+        return Object.assign({id, type, path, url: sb.storage.from(MEDIA_BUCKET).getPublicUrl(path).data.publicUrl, ts: Date.now()}, extra || {});
+    }
+    function addMediaToNote(key, item){
+        if(!appData.notes[key]) appData.notes[key] = {title:'', content:'', tags:[]};
+        const n = appData.notes[key]; if(!n.media) n.media = []; n.media.push(item);
+        saveData(); if(key === `${currentDate}_${currentSlot}`) renderMedia(true); if(calVisible) renderCalendar();
+    }
+    function resizeImage(file, maxSide, quality){
+        return new Promise((resolve, reject) => {
+            const url = URL.createObjectURL(file), img = new Image();
+            img.onload = () => {
+                let w = img.naturalWidth, h = img.naturalHeight; const sc = Math.min(1, maxSide / Math.max(w, h)); w = Math.round(w * sc); h = Math.round(h * sc);
+                const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d'); ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h); ctx.drawImage(img, 0, 0, w, h);
+                c.toBlob(b => { URL.revokeObjectURL(url); b ? resolve(b) : reject(new Error('이미지 변환 실패')); }, 'image/jpeg', quality);
+            };
+            img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('이미지를 읽을 수 없습니다(지원하지 않는 형식일 수 있음)')); };
+            img.src = url;
+        });
+    }
+    async function handleImageFiles(input){
+        const files = Array.from(input.files || []); input.value = ''; if(!files.length) return;
+        const key = `${currentDate}_${currentSlot}`, date = currentDate; let ok = 0;
+        for(let i = 0; i < files.length; i++){
+            setMediaStatus(`사진 업로드 중... (${i+1}/${files.length})`);
+            try{ const blob = await resizeImage(files[i], 1280, 0.82); const item = await uploadMedia(blob, 'jpg', 'image/jpeg', 'image', {}, date); if(item){ addMediaToNote(key, item); ok++; } }
+            catch(e){ alert('사진 처리 오류: ' + e.message); }
+        }
+        setMediaStatus(ok ? `사진 ${ok}장 저장됨` : ''); setTimeout(() => setMediaStatus(''), 2500);
+    }
+
+    let mediaRec = null, recChunks = [], recStart = 0, recTimer = null, recStream = null, recKey = '', recDate = '';
+    function setRecUI(on){ const b = document.getElementById('rec-btn'); if(!b) return; b.classList.toggle('rec', on); b.innerText = on ? '⏹ 정지 0:00' : '🎙 녹음'; }
+    async function toggleRecord(){
+        if(mediaRec && mediaRec.state === 'recording'){ mediaRec.stop(); return; }
+        if(!navigator.mediaDevices || !window.MediaRecorder){ alert('이 브라우저는 녹음을 지원하지 않습니다.'); return; }
+        if(!getSb() || !syncCode()){ alert('녹음을 저장하려면 먼저 🔄 동기화 설정(URL, Key, 동기화 코드)을 입력하세요.'); return; }
+        try{ recStream = await navigator.mediaDevices.getUserMedia({audio: true}); }catch(e){ alert('마이크 권한이 필요합니다: ' + e.message); return; }
+        const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].find(tp => MediaRecorder.isTypeSupported(tp)) || '';
+        mediaRec = new MediaRecorder(recStream, mime ? {mimeType: mime} : undefined);
+        recChunks = []; recKey = `${currentDate}_${currentSlot}`; recDate = currentDate;
+        mediaRec.ondataavailable = e => { if(e.data && e.data.size) recChunks.push(e.data); };
+        mediaRec.onstop = async () => {
+            clearInterval(recTimer); recStream.getTracks().forEach(tr => tr.stop()); setRecUI(false);
+            const type = ((mediaRec && mediaRec.mimeType) || mime || 'audio/webm').split(';')[0], blob = new Blob(recChunks, {type});
+            const dur = Math.round((Date.now() - recStart) / 1000); if(blob.size < 500) return;
+            const ext = type.includes('mp4') ? 'm4a' : type.includes('ogg') ? 'ogg' : type.includes('mpeg') ? 'mp3' : 'webm';
+            setMediaStatus('녹음 업로드 중...');
+            const item = await uploadMedia(blob, ext, type, 'audio', {dur}, recDate); if(item) addMediaToNote(recKey, item);
+            setMediaStatus(item ? '녹음 저장됨' : ''); setTimeout(() => setMediaStatus(''), 2500);
+        };
+        recStart = Date.now(); mediaRec.start(1000); setRecUI(true);
+        recTimer = setInterval(() => { const b = document.getElementById('rec-btn'); if(b) b.innerText = '⏹ 정지 ' + fmtDur((Date.now() - recStart) / 1000); }, 500);
+    }
+
+    function renderMedia(force){
+        const box = document.getElementById('media-list'); if(!box) return;
+        const key = `${currentDate}_${currentSlot}`, list = (appData.notes[key] && appData.notes[key].media) || [];
+        const sig = key + '|' + list.map(m => m.id).join(',');
+        if(!force && sig === mediaSig) return; mediaSig = sig;
+        box.innerHTML = ''; if(!list.length){ box.style.display = 'none'; return; } box.style.display = 'flex';
+        const imgs = list.filter(m => m.type === 'image'), auds = list.filter(m => m.type === 'audio');
+        if(imgs.length){
+            const th = document.createElement('div'); th.id = 'media-thumbs';
+            imgs.forEach(m => {
+                const d = document.createElement('div'); d.className = 'thumb';
+                const im = document.createElement('img'); im.loading = 'lazy'; im.src = mediaUrl(m); im.alt = ''; im.onclick = () => openImage(m.id);
+                const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.onclick = () => deleteMedia(m.id);
+                d.appendChild(im); d.appendChild(x); th.appendChild(d);
+            });
+            box.appendChild(th);
+        }
+        auds.forEach(m => {
+            const r = document.createElement('div'); r.className = 'audio-row';
+            const a = document.createElement('audio'); a.controls = true; a.preload = 'none'; a.src = mediaUrl(m);
+            const du = document.createElement('span'); du.className = 'dur'; du.textContent = '🎙 ' + fmtDur(m.dur);
+            const x = document.createElement('button'); x.className = 'x'; x.textContent = '✕'; x.onclick = () => deleteMedia(m.id);
+            r.appendChild(du); r.appendChild(a); r.appendChild(x); box.appendChild(r);
+        });
+    }
+    function openImage(id){
+        const key = `${currentDate}_${currentSlot}`, m = ((appData.notes[key] && appData.notes[key].media) || []).find(x => x.id === id); if(!m) return;
+        imgViewId = id; document.getElementById('img-full').src = mediaUrl(m); openPopup('img-popup');
+    }
+    async function deleteMedia(id){
+        if(!confirm(t('alert_del'))) return;
+        const key = `${currentDate}_${currentSlot}`, n = appData.notes[key]; if(!n || !n.media) return;
+        const i = n.media.findIndex(x => x.id === id); if(i < 0) return;
+        const m = n.media[i]; n.media.splice(i, 1); saveData(); renderMedia(true); closePopup('img-popup'); if(calVisible) renderCalendar();
+        try{ const sb = getSb(); if(sb && m.path){ const {error} = await sb.storage.from(MEDIA_BUCKET).remove([m.path]); if(error) alert('노트에서는 삭제했지만 서버 파일 삭제에 실패했습니다: ' + error.message); } }catch(e){}
+    }
 </script>
 </body>
 </html>
